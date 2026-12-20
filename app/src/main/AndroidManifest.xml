@@ -37,6 +37,10 @@
     <!-- 仅在用户确认安装应用内更新时使用，系统会再弹出自己的确认页 -->
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
 
+    <queries>
+        <package android:name="com.byd.autovoice" />
+    </queries>
+
     <application
         android:allowBackup="false"
         android:dataExtractionRules="@xml/data_extraction_rules"
@@ -318,6 +322,18 @@
         <receiver
             android:name=".core.update.install.AppUpdateInstallReceiver"
             android:exported="false" />
+
+        <receiver
+            android:name=".voice.byd.BydVoiceReceiver"
+            android:exported="true"
+            tools:ignore="ExportedReceiver">
+            <intent-filter>
+                <action android:name="com.byd.action.AUTOVOICE_COMMON_CONTROL" />
+                <action android:name="com.byd.action.AUTOVOICE_COMMON_OPERATION" />
+                <action android:name="com.byd.action.AUTOVOICE_COMMON_QUERY" />
+                <action android:name="com.byd.action.AUTOVOICE_MEDIA_REGISTER" />
+            </intent-filter>
+        </receiver>
 
         <receiver
             android:name=".widget.NeriPlayerPlaybackWidgetProvider"

@@ -164,6 +164,7 @@ class NeriPlayerApplication : Application(), WorkConfiguration.Provider {
 
             NativeCrashHandler.init(this)
             AppContainer.initialize(this)
+            moe.ouom.neriplayer.voice.byd.BydVoiceRegistrar.ensureRegistered(this)
             AppContainer.startYouTubeRotationScheduling()
             AppContainer.launchBackgroundIo {
                 val recoveredMetadataWrites = LocalMediaMetadataRecoveryStore.recoverInterruptedWrites(

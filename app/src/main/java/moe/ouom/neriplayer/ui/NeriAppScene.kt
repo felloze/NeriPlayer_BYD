@@ -4,12 +4,16 @@ import android.content.Context
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.MutableIntState
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import moe.ouom.neriplayer.ui.animation.LocalSharedCoverFlight
 import moe.ouom.neriplayer.ui.effect.glass.AdvancedGlassHost
 import moe.ouom.neriplayer.ui.navigation.AppStartupDestinationEffect
@@ -33,6 +37,9 @@ import moe.ouom.neriplayer.data.model.BiliUploaderSummary
 import moe.ouom.neriplayer.data.model.NeteaseArtistSummary
 import moe.ouom.neriplayer.data.model.settings.lyrics.LyricFontScaleTarget
 import moe.ouom.neriplayer.data.model.youtube.music.YouTubeMusicCreatorSummary
+import moe.ouom.neriplayer.data.settings.AutoSettingsSchema
+import moe.ouom.neriplayer.data.settings.DEFAULT_DOCK_SAFE_HEIGHT_DP
+import moe.ouom.neriplayer.data.settings.MAX_DOCK_SAFE_HEIGHT_DP
 import moe.ouom.neriplayer.data.settings.SettingsRepository
 import moe.ouom.neriplayer.navigation.Destinations
 import moe.ouom.neriplayer.ui.animation.SharedCoverFlightState
@@ -106,6 +113,10 @@ internal fun NeriAppScene(
     val latestOnNowPlayingVisibilityChanged by rememberUpdatedState(
         onNowPlayingVisibilityChanged
     )
+    val dockSafeHeightDp by remember(repo) {
+        repo.settingFlow(AutoSettingsSchema.general.dockSafeHeightDp)
+    }.collectAsStateWithLifecycle(initialValue = DEFAULT_DOCK_SAFE_HEIGHT_DP)
+    val dockSafeHeight = dockSafeHeightDp.coerceIn(0, MAX_DOCK_SAFE_HEIGHT_DP).dp
     CompositionLocalProvider(
         LocalSharedCoverFlight provides sceneTheme.sharedCoverFlight,
         LocalHasCustomBackground provides prefs.hasCustomBackground,
@@ -118,7 +129,11 @@ internal fun NeriAppScene(
         activeNavigationOwners = activeAdvancedGlassOwners,
         disableStretchOverscroll = prefs.hasCustomBackground
     ) {
-        Box(modifier = Modifier.fillMaxSize()) {
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(bottom = dockSafeHeight)
+        ) {
             AppSceneBackground(
                 backgroundGlassBackdrop = sceneTheme.glass.backgroundBackdrop,
                 imageUri = prefs.backgroundImageUri,

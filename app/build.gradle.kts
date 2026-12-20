@@ -113,7 +113,8 @@ android {
     println("buildUUID: $buildUUID")
 
     defaultConfig {
-        applicationId = "moe.ouom.neriplayer"
+        // BYD 车机语音按汽水音乐包名白名单/识别媒体应用
+        applicationId = "com.luna.music.car"
         val inviteScheme = "neriplayer"
         manifestPlaceholders["listenTogetherInviteScheme"] = inviteScheme
         buildConfigField("String", "LISTEN_TOGETHER_INVITE_SCHEME", "\"$inviteScheme\"")
@@ -130,7 +131,6 @@ android {
         val releaseSigningConfig = signingConfigs.getByName("release")
 
         debug {
-            applicationIdSuffix = ".debug"
             val inviteScheme = "neriplayer-debug"
             manifestPlaceholders["listenTogetherInviteScheme"] = inviteScheme
             buildConfigField("String", "LISTEN_TOGETHER_INVITE_SCHEME", "\"$inviteScheme\"")
