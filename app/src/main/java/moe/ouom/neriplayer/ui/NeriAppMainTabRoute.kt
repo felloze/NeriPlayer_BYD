@@ -79,6 +79,8 @@ internal fun AppMainTabRoute(
             showRadarCard = prefs.showHomeRadarCard,
             showRecommendedCard = prefs.showHomeRecommendedCard,
             showBilibiliCard = prefs.showHomeBilibiliCard,
+            showHomeGreeting = prefs.showHomeGreeting,
+            showHomeTitleBar = prefs.showHomeTitleBar,
             homeUsageEntries = home.usageSnapshot.entries,
             homeUsageLoaded = home.usageSnapshot.isLoaded,
             offlineMode = offlineMode,

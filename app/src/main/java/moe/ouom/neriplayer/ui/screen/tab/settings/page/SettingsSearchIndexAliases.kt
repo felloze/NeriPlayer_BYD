@@ -144,6 +144,28 @@ private val SettingSearchAliases = mapOf(
         "high quality",
         "acg"
     ),
+    "home_greeting_visible" to listOf(
+        "greeting",
+        "date",
+        "hello",
+        "wish",
+        "问候",
+        "日期",
+        "音理音理",
+        "wenhou",
+        "riqi"
+    ),
+    "home_title_bar_visible" to listOf(
+        "title bar",
+        "top bar",
+        "header",
+        "pull to refresh",
+        "标题栏",
+        "顶部",
+        "下拉刷新",
+        "biaoti",
+        "shuaxin"
+    ),
     "library_tab_order" to listOf(
         "library order",
         "tab order",

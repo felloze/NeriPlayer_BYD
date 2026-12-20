@@ -642,6 +642,12 @@ class SettingsRepository(private val context: Context) {
     val homeCardBilibiliFlow: Flow<Boolean> =
         autoSettingsRepository.homeCardBilibiliFlow
 
+    val homeGreetingVisibleFlow: Flow<Boolean> =
+        autoSettingsRepository.homeGreetingVisibleFlow
+
+    val homeTitleBarVisibleFlow: Flow<Boolean> =
+        autoSettingsRepository.homeTitleBarVisibleFlow
+
     val internationalHomeLayoutFlow: Flow<InternationalHomeLayout> =
         dataStoreSettingFlow(Preferences::toInternationalHomeLayout)
 
@@ -1457,6 +1463,14 @@ class SettingsRepository(private val context: Context) {
 
     suspend fun setHomeCardBilibili(enabled: Boolean) {
         autoSettingsRepository.setHomeCardBilibili(enabled)
+    }
+
+    suspend fun setHomeGreetingVisible(visible: Boolean) {
+        autoSettingsRepository.setHomeGreetingVisible(visible)
+    }
+
+    suspend fun setHomeTitleBarVisible(visible: Boolean) {
+        autoSettingsRepository.setHomeTitleBarVisible(visible)
     }
 
     suspend fun setInternationalHomeOrder(order: List<String>) {

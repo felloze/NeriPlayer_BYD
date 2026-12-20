@@ -109,6 +109,8 @@ internal data class AppHomeCardsSettingsState(
     val showHomeRadarCard: Boolean,
     val showHomeRecommendedCard: Boolean,
     val showHomeBilibiliCard: Boolean,
+    val showHomeGreeting: Boolean = true,
+    val showHomeTitleBar: Boolean = true,
     val majorOrder: List<String> = moe.ouom.neriplayer.data.model.settings.home.HomeMajorSectionIds.DEFAULT_ORDER,
     val trendingOrder: List<String> = moe.ouom.neriplayer.data.model.settings.home.HomeTrendingSubSectionIds.DEFAULT_ORDER,
     val trendingHidden: Set<String> = emptySet(),
@@ -331,10 +333,21 @@ private fun homeCardsSettingsFlow(repo: SettingsRepository): Flow<AppHomeCardsSe
             majorOrder = HomeMajorDefaultOrder
         )
     }
+    val headerVisibilityFlows = combine(
+        repo.homeGreetingVisibleFlow,
+        repo.homeTitleBarVisibleFlow
+    ) { greeting, titleBar -> greeting to titleBar }
     val majorFlows = combine(
         baseFlows,
-        repo.homeMajorOrderFlow
-    ) { base, majorOrder -> base.copy(majorOrder = majorOrder) }
+        repo.homeMajorOrderFlow,
+        headerVisibilityFlows
+    ) { base, majorOrder, headerVisibility ->
+        base.copy(
+            majorOrder = majorOrder,
+            showGreeting = headerVisibility.first,
+            showTitleBar = headerVisibility.second
+        )
+    }
     val trendingFlows = combine(
         repo.homeTrendingOrderFlow,
         repo.homeTrendingHiddenFlow
@@ -360,6 +373,8 @@ private fun homeCardsSettingsFlow(repo: SettingsRepository): Flow<AppHomeCardsSe
             showHomeRadarCard = major.radar,
             showHomeRecommendedCard = major.recommended,
             showHomeBilibiliCard = major.bilibili,
+            showHomeGreeting = major.showGreeting,
+            showHomeTitleBar = major.showTitleBar,
             majorOrder = major.majorOrder,
             trendingOrder = trending.first,
             trendingHidden = trending.second,
@@ -378,7 +393,9 @@ private data class HomeMajorVisibility(
     val radar: Boolean,
     val recommended: Boolean,
     val bilibili: Boolean,
-    val majorOrder: List<String>
+    val majorOrder: List<String>,
+    val showGreeting: Boolean = true,
+    val showTitleBar: Boolean = true
 )
 
 private val HomeMajorDefaultOrder: List<String> =
@@ -524,7 +541,9 @@ internal fun initialAppSettingsRouteState(
             showHomeTrendingCard = true,
             showHomeRadarCard = true,
             showHomeRecommendedCard = true,
-            showHomeBilibiliCard = true
+            showHomeBilibiliCard = true,
+            showHomeGreeting = true,
+            showHomeTitleBar = true
         ),
         storage = AppStorageSettingsState(
             bypassProxy = true,

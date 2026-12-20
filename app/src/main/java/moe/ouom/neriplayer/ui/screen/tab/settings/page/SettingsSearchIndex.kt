@@ -56,7 +56,7 @@ internal fun buildSettingsSearchEntries(
             it.ui != SettingUiType.None &&
                 it.titleRes != 0 &&
                 it.keyName !in unavailableSettingKeys &&
-                !(internationalEnabled && it.section == AutoSettingsSections.personalization && it.keyName.startsWith("home_"))
+                !(internationalEnabled && it.section == AutoSettingsSections.personalization && it.keyName.startsWith("home_") && it.keyName !in HomeHeaderDisplaySettingKeys)
         }
         .mapNotNull { setting ->
             val page = setting.settingsPage() ?: return@mapNotNull null
@@ -374,12 +374,19 @@ private val PersonalizationStartTargets = setOf(
     "setting:auto_show_keyboard"
 )
 
+private val HomeHeaderDisplaySettingKeys = setOf(
+    "home_greeting_visible",
+    "home_title_bar_visible"
+)
+
 private val PersonalizationHomeTargets = setOf(
     "setting:home_card_continue",
     "setting:home_card_trending",
     "setting:home_card_radar",
     "setting:home_card_recommended",
-    "setting:home_card_bilibili"
+    "setting:home_card_bilibili",
+    "setting:home_greeting_visible",
+    "setting:home_title_bar_visible"
 ) + internationalHomeSectionTitles.keys.map { "manual:international_home_$it" } + internationalHomeFeedKindTargets.values
 
 private val PersonalizationPlaybackInfoTargets = setOf(

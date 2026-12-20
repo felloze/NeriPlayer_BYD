@@ -62,6 +62,7 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.TopAppBarState
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
@@ -139,6 +140,8 @@ fun HomeScreen(
     showRadarCard: Boolean = true,
     showRecommendedCard: Boolean = true,
     showBilibiliCard: Boolean = true,
+    showHomeGreeting: Boolean = true,
+    showHomeTitleBar: Boolean = true,
     usageEntries: List<UsageEntry> = emptyList(),
     usageLoaded: Boolean = true,
     offlineMode: Boolean = false,
@@ -352,6 +355,26 @@ fun HomeScreen(
     val hasVisibleSections = if (isInternational) internationalLayout.visibleSections.isNotEmpty() else
         showContinue || hasVisibleBiliMusicSections ||
             (showOnlineFeeds && (showNeteaseTrending || showNeteaseRadar || showRecommendedCard))
+    val isHomeRefreshing = if (isInternational) {
+        ui.ytMusicHomeShelves.loading
+    } else if (offlineMode) {
+        false
+    } else {
+        ui.playlistSections.any { it.section.loading } ||
+            ui.trendingSongSections.any { it.section.loading } ||
+            ui.radarSongSections.any { it.section.loading } ||
+            ui.radarPlaylists.loading ||
+            ui.biliMusicRank.loading ||
+            ui.biliMusicHot.loading
+    }
+    fun refreshHome() {
+        if (offlineMode) return
+        if (isInternational) {
+            vm.refreshYtMusicHome()
+        } else {
+            vm.refreshNeteaseHome()
+        }
+    }
 
     Box(Modifier.fillMaxSize()) {
         Column(
@@ -359,7 +382,13 @@ fun HomeScreen(
                 .fillMaxSize()
                 .statusBarsPadding()
                 .padding(top = if (isTabletDevice) 8.dp else 0.dp)
-                .nestedScroll(scrollBehavior.nestedScrollConnection)
+                .then(
+                    if (showHomeTitleBar) {
+                        Modifier.nestedScroll(scrollBehavior.nestedScrollConnection)
+                    } else {
+                        Modifier
+                    }
+                )
         ) {
             val homeActions: @Composable RowScope.() -> Unit = {
                 if (isInternational) {
@@ -369,13 +398,7 @@ fun HomeScreen(
                 }
                 HapticIconButton(
                     enabled = !offlineMode && (!isInternational || (ui.youtubeHomeEnabled && internationalLayout.hasOnlineSections)),
-                    onClick = {
-                        if (isInternational) {
-                            vm.refreshYtMusicHome()
-                        } else {
-                            vm.refreshNeteaseHome()
-                        }
-                    }
+                    onClick = ::refreshHome
                 ) {
                     Icon(
                         imageVector = Icons.Filled.Refresh,
@@ -383,15 +406,18 @@ fun HomeScreen(
                     )
                 }
             }
-            HomeTitleBar(
-                title = appBarTitle,
-                gridSpec = gridSpec,
-                scrollBehavior = scrollBehavior,
-                actions = homeActions,
-                modifier = Modifier.scrollToTopOnTitleBarTap {
-                    scrollMainTabToTop(topAppBarState) { gridState.scrollToTopForReselect() }
-                }
-            )
+            if (showHomeTitleBar) {
+                HomeTitleBar(
+                    title = appBarTitle,
+                    gridSpec = gridSpec,
+                    scrollBehavior = scrollBehavior,
+                    actions = homeActions,
+                    modifier = Modifier.scrollToTopOnTitleBarTap {
+                        scrollMainTabToTop(topAppBarState) { gridState.scrollToTopForReselect() }
+                    },
+                    showGreeting = showHomeGreeting
+                )
+            }
 
             Box(
                 modifier = Modifier
@@ -470,34 +496,47 @@ fun HomeScreen(
                     onPlaylistSectionMore = onNeteasePlaylistSectionMore
                 )
 
-                LazyVerticalGrid(
-                    state = gridState,
-                    columns = gridColumns,
-                    contentPadding = PaddingValues(
-                        start = gridContentPadding,
-                        end = gridContentPadding,
-                        top = gridContentPadding,
-                        bottom = gridContentPadding + miniPlayerHeight + 4.dp
-                    ),
-                    verticalArrangement = Arrangement.spacedBy(if (cleanStyle && !isTabletLayout) 10.dp else gridSpacing),
-                    horizontalArrangement = Arrangement.spacedBy(gridSpacing),
-                    modifier = Modifier.fillMaxSize()
-                ) {
-                    if (isInternational) {
-                        addInternationalHome(
-                            env = majorEnv, shelves = shelves, recommendations = feed,
-                            onSelectKind = { homeKind = it }, onRetry = vm::refreshYtMusicHome,
-                            onRetryContinuation = vm::retryYouTubeHomeContinuation,
-                            onEnableYouTube = onOpenGeneralSettings
-                        )
-                    } else majorOrder.forEach { majorId ->
-                        when (majorId) {
-                            HomeMajorSectionIds.CONTINUE -> addHomeContinueBlock(majorEnv)
-                            HomeMajorSectionIds.BILIBILI -> addHomeBiliMusicBlock(majorEnv)
-                            HomeMajorSectionIds.TRENDING -> addHomeTrendingBlock(majorEnv)
-                            HomeMajorSectionIds.RADAR -> addHomeRadarBlock(majorEnv)
-                            HomeMajorSectionIds.RECOMMENDED -> addHomeRecommendedBlock(majorEnv)
+                val homeGridContent: @Composable () -> Unit = {
+                    LazyVerticalGrid(
+                        state = gridState,
+                        columns = gridColumns,
+                        contentPadding = PaddingValues(
+                            start = gridContentPadding,
+                            end = gridContentPadding,
+                            top = gridContentPadding,
+                            bottom = gridContentPadding + miniPlayerHeight + 4.dp
+                        ),
+                        verticalArrangement = Arrangement.spacedBy(if (cleanStyle && !isTabletLayout) 10.dp else gridSpacing),
+                        horizontalArrangement = Arrangement.spacedBy(gridSpacing),
+                        modifier = Modifier.fillMaxSize()
+                    ) {
+                        if (isInternational) {
+                            addInternationalHome(
+                                env = majorEnv, shelves = shelves, recommendations = feed,
+                                onSelectKind = { homeKind = it }, onRetry = vm::refreshYtMusicHome,
+                                onRetryContinuation = vm::retryYouTubeHomeContinuation,
+                                onEnableYouTube = onOpenGeneralSettings
+                            )
+                        } else majorOrder.forEach { majorId ->
+                            when (majorId) {
+                                HomeMajorSectionIds.CONTINUE -> addHomeContinueBlock(majorEnv)
+                                HomeMajorSectionIds.BILIBILI -> addHomeBiliMusicBlock(majorEnv)
+                                HomeMajorSectionIds.TRENDING -> addHomeTrendingBlock(majorEnv)
+                                HomeMajorSectionIds.RADAR -> addHomeRadarBlock(majorEnv)
+                                HomeMajorSectionIds.RECOMMENDED -> addHomeRecommendedBlock(majorEnv)
+                            }
                         }
+                    }
+                }
+                if (showHomeTitleBar) {
+                    homeGridContent()
+                } else {
+                    PullToRefreshBox(
+                        isRefreshing = isHomeRefreshing,
+                        onRefresh = ::refreshHome,
+                        modifier = Modifier.fillMaxSize()
+                    ) {
+                        homeGridContent()
                     }
                 }
                 HomeScrollEdgeFadeOverlay(

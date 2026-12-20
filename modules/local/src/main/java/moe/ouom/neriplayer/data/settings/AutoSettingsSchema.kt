@@ -682,6 +682,30 @@ object AutoSettingsSchema {
             titleRes = CoreCommonR.string.settings_library_tab_order,
             descriptionRes = CoreCommonR.string.settings_library_tab_order_desc
         )
+
+        @AutoSetting(
+            key = "home_greeting_visible",
+            type = SettingValueType.Boolean,
+            defaultBoolean = true,
+            order = 82,
+            ui = SettingUiType.Custom
+        )
+        val homeGreetingVisible = autoSetting(
+            titleRes = CoreCommonR.string.settings_home_greeting_visible,
+            descriptionRes = CoreCommonR.string.settings_home_greeting_visible_desc
+        )
+
+        @AutoSetting(
+            key = "home_title_bar_visible",
+            type = SettingValueType.Boolean,
+            defaultBoolean = true,
+            order = 83,
+            ui = SettingUiType.Custom
+        )
+        val homeTitleBarVisible = autoSetting(
+            titleRes = CoreCommonR.string.settings_home_title_bar_visible,
+            descriptionRes = CoreCommonR.string.settings_home_title_bar_visible_desc
+        )
     }
 
     /*

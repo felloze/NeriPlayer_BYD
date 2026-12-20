@@ -338,6 +338,8 @@ internal interface HomeSectionSettingsActions {
     fun reorderInternational(order: List<String>)
     fun setSubVisible(parentId: String, id: String, visible: Boolean)
     fun reorderSub(parentId: String, order: List<String>)
+    fun setHomeGreetingVisible(visible: Boolean)
+    fun setHomeTitleBarVisible(visible: Boolean)
 }
 
 internal class AppHomeSettingsActions(
@@ -389,6 +391,14 @@ internal class AppHomeSettingsActions(
 
     override fun reorderSub(parentId: String, order: List<String>) {
         scope.launch { subOrder.getValue(parentId)(order) }
+    }
+
+    override fun setHomeGreetingVisible(visible: Boolean) {
+        scope.launch { repo.setHomeGreetingVisible(visible) }
+    }
+
+    override fun setHomeTitleBarVisible(visible: Boolean) {
+        scope.launch { repo.setHomeTitleBarVisible(visible) }
     }
 }
 

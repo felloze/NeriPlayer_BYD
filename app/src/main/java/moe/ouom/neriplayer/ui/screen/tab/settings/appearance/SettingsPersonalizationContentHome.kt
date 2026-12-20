@@ -15,7 +15,9 @@ import androidx.compose.material.icons.outlined.Explore
 import androidx.compose.material.icons.outlined.History
 import androidx.compose.material.icons.outlined.LiveTv
 import androidx.compose.material.icons.outlined.Radar
+import androidx.compose.material.icons.outlined.Schedule
 import androidx.compose.material.icons.outlined.Star
+import androidx.compose.material.icons.outlined.ViewAgenda
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
@@ -150,6 +152,27 @@ internal fun SettingsPersonalizationHomeCard(
             HomeSectionSettingsRow(layout, index, id, isDragging, actions, highlightTargetId, highlightPulse, onHighlightFinished)
         }
 
+        HomeHeaderDisplaySwitch(
+            title = stringResource(CoreCommonR.string.settings_home_greeting_visible),
+            icon = Icons.Outlined.Schedule,
+            checked = state.showHomeGreeting,
+            onCheckedChange = actions::setHomeGreetingVisible,
+            targetId = "setting:home_greeting_visible",
+            highlightTargetId = highlightTargetId,
+            highlightPulse = highlightPulse,
+            onHighlightFinished = onHighlightFinished
+        )
+        HomeHeaderDisplaySwitch(
+            title = stringResource(CoreCommonR.string.settings_home_title_bar_visible),
+            icon = Icons.Outlined.ViewAgenda,
+            checked = state.showHomeTitleBar,
+            onCheckedChange = actions::setHomeTitleBarVisible,
+            targetId = "setting:home_title_bar_visible",
+            highlightTargetId = highlightTargetId,
+            highlightPulse = highlightPulse,
+            onHighlightFinished = onHighlightFinished
+        )
+
         LazyAnimatedVisibility(visible = !homeStartAvailable) {
             Text(
                 text = stringResource(CoreCommonR.string.settings_home_hidden_notice),
@@ -271,6 +294,52 @@ private fun HomeSubSectionList(parentId: String, sections: HomeSubSections, acti
             }
         }
     }
+}
+
+@Composable
+private fun HomeHeaderDisplaySwitch(
+    title: String,
+    icon: ImageVector,
+    checked: Boolean,
+    onCheckedChange: (Boolean) -> Unit,
+    targetId: String,
+    highlightTargetId: String?,
+    highlightPulse: Int,
+    onHighlightFinished: (() -> Unit)?
+) {
+    ListItem(
+        modifier = Modifier
+            .settingsHighlightTarget(
+                targetId = targetId,
+                highlightTargetId = highlightTargetId,
+                highlightPulse = highlightPulse,
+                onHighlightFinished = onHighlightFinished
+            )
+            .settingsItemClickable { onCheckedChange(!checked) },
+        leadingContent = {
+            Icon(
+                imageVector = icon,
+                contentDescription = null,
+                modifier = Modifier.size(24.dp),
+                tint = MaterialTheme.colorScheme.onSurface
+            )
+        },
+        headlineContent = {
+            Text(
+                title,
+                style = MaterialTheme.typography.bodyMedium,
+                color = if (checked) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        },
+        trailingContent = {
+            MiuixSettingsSwitch(
+                checked = checked,
+                onCheckedChange = onCheckedChange,
+                modifier = Modifier.semantics { contentDescription = title }
+            )
+        },
+        colors = ListItemDefaults.colors(containerColor = Color.Transparent)
+    )
 }
 
 @Composable

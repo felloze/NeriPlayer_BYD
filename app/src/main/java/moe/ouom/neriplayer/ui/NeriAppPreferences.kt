@@ -72,6 +72,8 @@ internal class NeriAppPreferences(
     showHomeRadarCard: State<Boolean>,
     showHomeRecommendedCard: State<Boolean>,
     homeBilibiliCardEnabled: State<Boolean>,
+    showHomeGreeting: State<Boolean>,
+    showHomeTitleBar: State<Boolean>,
     internationalizationEnabled: State<Boolean?>,
     internationalHomeLayout: State<InternationalHomeLayout?>,
     storedUsbExclusivePlayback: State<Boolean?>,
@@ -114,6 +116,8 @@ internal class NeriAppPreferences(
     val showHomeRadarCard by showHomeRadarCard
     val showHomeRecommendedCard by showHomeRecommendedCard
     val homeBilibiliCardEnabled by homeBilibiliCardEnabled
+    val showHomeGreeting by showHomeGreeting
+    val showHomeTitleBar by showHomeTitleBar
     val internationalizationEnabled by internationalizationEnabled
     val internationalHomeLayout by internationalHomeLayout
     val storedUsbExclusivePlayback by storedUsbExclusivePlayback
@@ -202,6 +206,8 @@ internal fun rememberNeriAppPreferences(
     val showHomeRadarCard = repo.homeCardRadarFlow.collectAsStateWithLifecycle(initialValue = true)
     val showHomeRecommendedCard = repo.homeCardRecommendedFlow.collectAsStateWithLifecycle(initialValue = true)
     val homeBilibiliCardEnabled = repo.homeCardBilibiliFlow.collectAsStateWithLifecycle(initialValue = true)
+    val showHomeGreeting = repo.homeGreetingVisibleFlow.collectAsStateWithLifecycle(initialValue = true)
+    val showHomeTitleBar = repo.homeTitleBarVisibleFlow.collectAsStateWithLifecycle(initialValue = true)
     val internationalizationEnabled: State<Boolean?> = repo.internationalizationEnabledFlow.collectAsStateWithLifecycle(initialValue = null)
     val internationalHomeLayout: State<InternationalHomeLayout?> = repo.internationalHomeLayoutFlow.collectAsStateWithLifecycle(
         initialValue = null
@@ -254,6 +260,8 @@ internal fun rememberNeriAppPreferences(
             showHomeRadarCard = showHomeRadarCard,
             showHomeRecommendedCard = showHomeRecommendedCard,
             homeBilibiliCardEnabled = homeBilibiliCardEnabled,
+            showHomeGreeting = showHomeGreeting,
+            showHomeTitleBar = showHomeTitleBar,
             internationalizationEnabled = internationalizationEnabled,
             internationalHomeLayout = internationalHomeLayout,
             storedUsbExclusivePlayback = storedUsbExclusivePlayback,

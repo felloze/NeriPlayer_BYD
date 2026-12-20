@@ -63,7 +63,8 @@ internal fun HomeTitleBar(
     gridSpec: HomeGridSpec,
     scrollBehavior: TopAppBarScrollBehavior,
     actions: @Composable RowScope.() -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    showGreeting: Boolean = true
 ) {
     val state = scrollBehavior.state
     val inset = gridSpec.pageHorizontalPadding + gridSpec.contentPadding
@@ -74,12 +75,14 @@ internal fun HomeTitleBar(
         scrollBehavior = scrollBehavior,
         windowInsets = WindowInsets(0)
     )
-    Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-        HomeGreetingLine(
-            text = rememberHomeGreeting(),
-            collapsedFraction = { state.collapsedFraction },
-            modifier = Modifier.widthIn(max = 1240.dp).padding(horizontal = inset)
-        )
+    if (showGreeting) {
+        Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+            HomeGreetingLine(
+                text = rememberHomeGreeting(),
+                collapsedFraction = { state.collapsedFraction },
+                modifier = Modifier.widthIn(max = 1240.dp).padding(horizontal = inset)
+            )
+        }
     }
 }
 

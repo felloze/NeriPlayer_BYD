@@ -88,6 +88,7 @@ import androidx.compose.material.icons.rounded.TouchApp
 import androidx.compose.material.icons.rounded.Translate
 import androidx.compose.material.icons.rounded.Upload
 import androidx.compose.material.icons.rounded.Vibration
+import androidx.compose.material.icons.rounded.ViewAgenda
 import androidx.compose.material.icons.rounded.Feedback
 import androidx.compose.material.icons.rounded.Update
 import androidx.compose.material.icons.rounded.Description
@@ -186,6 +187,8 @@ internal fun settingGlyphFor(key: String): SettingGlyph? = when (key) {
     "home_card_radar" -> g(Icons.Rounded.Radar, Teal)
     "home_card_recommended" -> g(Icons.Rounded.Recommend, Pink)
     "home_card_bilibili" -> g(Icons.Rounded.LiveTv, Pink)
+    "home_greeting_visible" -> g(Icons.Rounded.Schedule, Orange)
+    "home_title_bar_visible" -> g(Icons.Rounded.ViewAgenda, Indigo)
     "always_use_new_tab_style" -> g(Icons.Rounded.Tab, Indigo)
     // now playing
     "show_cover_source_badge" -> g(Icons.Rounded.Sell, Teal)
