@@ -82,7 +82,6 @@ import moe.ouom.neriplayer.ui.screen.tab.settings.content.YouTubeContentSettings
 import moe.ouom.neriplayer.ui.screen.tab.settings.content.YouTubeLocaleSettingsSection
 import moe.ouom.neriplayer.ui.effect.glass.LocalAdvancedGlassController
 import moe.ouom.neriplayer.ui.screen.tab.settings.component.LazyAnimatedVisibility
-import moe.ouom.neriplayer.ui.screen.tab.settings.component.general.DockSafeHeightSetting
 import moe.ouom.neriplayer.ui.screen.tab.settings.component.playback.PlaybackServiceIdleShutdownSetting
 import moe.ouom.neriplayer.ui.screen.tab.settings.component.playback.PlaybackBackgroundRecoveryItem
 import moe.ouom.neriplayer.ui.screen.tab.settings.component.playback.SettingsAudioQualitySection
@@ -372,12 +371,6 @@ internal fun SettingsScreen(
                                     onHighlightFinished = onSettingsHighlightFinished
                                 )
                                 PlaybackServiceIdleShutdownSetting(
-                                    repository = autoSettingsRepository,
-                                    highlightTargetId = settingsHighlightTargetId,
-                                    highlightPulse = settingsHighlightPulse,
-                                    onHighlightFinished = onSettingsHighlightFinished
-                                )
-                                DockSafeHeightSetting(
                                     repository = autoSettingsRepository,
                                     highlightTargetId = settingsHighlightTargetId,
                                     highlightPulse = settingsHighlightPulse,

@@ -430,9 +430,4 @@
     <string name="settings_build_uuid">构建 UUID</string>
     <string name="settings_version_debug_suffix">调试模式</string>
     <string name="settings_github_repo_url">github.com/cwuom/NeriPlayer</string>
-    <string name="settings_dock_safe_height">Dock 避位高度</string>
-    <string name="settings_dock_safe_height_desc">为车机底部 Dock 预留额外安全高度；关闭时只使用系统安全区</string>
-    <string name="settings_dock_safe_height_off">关闭</string>
-    <string name="settings_dock_safe_height_value">%ddp</string>
-    <string name="settings_dock_safe_height_dialog_title">选择 Dock 避位高度</string>
 </resources>

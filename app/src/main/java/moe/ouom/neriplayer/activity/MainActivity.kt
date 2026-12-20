@@ -285,7 +285,8 @@ private fun MainActivity.setNeriContent(
         val hideNavigationBar = shouldHideTabletNavigationBar(
             smallestScreenWidthDp = configuration.smallestScreenWidthDp,
             isLandscape = configuration.orientation == Configuration.ORIENTATION_LANDSCAPE,
-            safeModeActive = safeModeActive
+            safeModeActive = safeModeActive,
+            uiMode = configuration.uiMode
         )
         CompositionLocalProvider(
             LocalActivity provides this@setNeriContent,
@@ -1328,7 +1329,8 @@ abstract class MainActivity : ComponentActivity(), TemporaryOrientationHost {
         val hideNavigationBar = shouldHideTabletNavigationBar(
             smallestScreenWidthDp = configuration.smallestScreenWidthDp,
             isLandscape = configuration.orientation == Configuration.ORIENTATION_LANDSCAPE,
-            safeModeActive = safeModeActive
+            safeModeActive = safeModeActive,
+            uiMode = configuration.uiMode
         )
         val controller = WindowInsetsControllerCompat(window, window.decorView)
         // 隐藏导航栏时仍允许侧边返回，避免平板首滑只唤出系统栏

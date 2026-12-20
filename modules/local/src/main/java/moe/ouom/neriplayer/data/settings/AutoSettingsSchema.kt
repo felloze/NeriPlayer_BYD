@@ -163,22 +163,6 @@ object AutoSettingsSchema {
             icon = AutoSettingIcon.Bolt
         )
 
-        @AutoSetting(
-            key = "dock_safe_height_dp",
-            type = SettingValueType.Int,
-            defaultInt = DEFAULT_DOCK_SAFE_HEIGHT_DP,
-            order = 47,
-            ui = SettingUiType.Custom,
-            normalizer = DockSafeHeightPreference::class
-        )
-        val dockSafeHeightDp = autoIntSetting(
-            key = "dock_safe_height_dp",
-            defaultValue = DEFAULT_DOCK_SAFE_HEIGHT_DP,
-            titleRes = CoreCommonR.string.settings_dock_safe_height,
-            descriptionRes = CoreCommonR.string.settings_dock_safe_height_desc,
-            icon = AutoSettingIcon.Tune
-        )
-
         @AutoSetting(order = 46)
         val preferHighRefreshRate = autoSwitchSetting(
             key = "prefer_high_refresh_rate",

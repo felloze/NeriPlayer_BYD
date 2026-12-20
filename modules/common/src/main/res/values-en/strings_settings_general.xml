@@ -430,9 +430,4 @@
     <string name="settings_build_uuid">Build UUID</string>
     <string name="settings_version_debug_suffix">DEBUG MODE</string>
     <string name="settings_github_repo_url">github.com/cwuom/NeriPlayer</string>
-    <string name="settings_dock_safe_height">Dock safe height</string>
-    <string name="settings_dock_safe_height_desc">Extra bottom safe height for the car dock; off uses only system insets</string>
-    <string name="settings_dock_safe_height_off">Off</string>
-    <string name="settings_dock_safe_height_value">%ddp</string>
-    <string name="settings_dock_safe_height_dialog_title">Select dock safe height</string>
 </resources>

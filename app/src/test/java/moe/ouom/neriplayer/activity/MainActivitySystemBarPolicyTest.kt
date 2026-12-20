@@ -1,5 +1,6 @@
 package moe.ouom.neriplayer.activity
 
+import android.content.res.Configuration
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -12,6 +13,20 @@ class MainActivitySystemBarPolicyTest {
         assertTrue(shouldHideTabletNavigationBar(800, isLandscape = true, safeModeActive = false))
         assertFalse(shouldHideTabletNavigationBar(599, isLandscape = true, safeModeActive = false))
         assertFalse(shouldHideTabletNavigationBar(360, isLandscape = true, safeModeActive = false))
+    }
+
+    @Test
+    fun `car landscape keeps navigation bar visible for the system dock`() {
+        for (width in listOf(360, 599, 600, 800)) {
+            assertFalse(
+                shouldHideTabletNavigationBar(
+                    width,
+                    isLandscape = true,
+                    safeModeActive = false,
+                    uiMode = Configuration.UI_MODE_TYPE_CAR
+                )
+            )
+        }
     }
 
     @Test
