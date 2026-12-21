@@ -116,7 +116,7 @@ class AppNavigationRailLayoutTest {
         composeRule.runOnIdle { width = 464.dp; consumed = 24.dp }
         expect(440, true)
         composeRule.runOnIdle { mode = Configuration.UI_MODE_TYPE_NORMAL }
-        expect(440, false)
+        expect(464, false)
     }
 
     @Test
