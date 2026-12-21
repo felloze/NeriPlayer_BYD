@@ -48,13 +48,13 @@ class AppUpdateNotesMarkdownTest {
         val nested = (items[0][1] as AppUpdateNoteBlock.ListBlock).items.single().single()
         val fix = (nested as AppUpdateNoteBlock.Paragraph).content
         assertEquals("修复安装确认时的崩溃 #769", fix.text)
-        assertEquals(listOf("#769" to "https://github.com/cwuom/NeriPlayer/issues/769"), fix.links())
+        assertEquals(listOf("#769" to "https://github.com/felloze/NeriPlayer_BYD/issues/769"), fix.links())
 
         val playlist = (items[1].single() as AppUpdateNoteBlock.Paragraph).content
         assertEquals(listOf("txt", "csv"), playlist.styled(AppUpdateNoteStyle.Code))
         assertEquals(
             listOf(
-                "#755" to "https://github.com/cwuom/NeriPlayer/issues/755",
+                "#755" to "https://github.com/felloze/NeriPlayer_BYD/issues/755",
                 "@Iceblock0" to "https://github.com/Iceblock0"
             ),
             playlist.links()

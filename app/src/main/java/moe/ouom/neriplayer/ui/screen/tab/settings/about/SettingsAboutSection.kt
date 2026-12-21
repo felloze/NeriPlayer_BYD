@@ -94,11 +94,11 @@ import moe.ouom.neriplayer.ui.settings.SettingRowIcon
 import moe.ouom.neriplayer.util.format.convertTimestampToDate
 
 internal object NeriPlayerLinks {
-    const val REPOSITORY = "https://github.com/cwuom/NeriPlayer"
+    const val REPOSITORY = "https://github.com/felloze/NeriPlayer_BYD"
     const val RELEASES = "$REPOSITORY/releases"
     const val ISSUES = "$REPOSITORY/issues"
-    const val LICENSE = "$REPOSITORY/blob/master/LICENSE"
-    const val THIRD_PARTY_LICENSES = "$REPOSITORY/blob/master/THIRD_PARTY_LICENSES.md"
+    const val LICENSE = "$REPOSITORY/blob/byd/LICENSE"
+    const val THIRD_PARTY_LICENSES = "$REPOSITORY/blob/byd/THIRD_PARTY_LICENSES.md"
 }
 
 internal class SettingsAboutHighlight(

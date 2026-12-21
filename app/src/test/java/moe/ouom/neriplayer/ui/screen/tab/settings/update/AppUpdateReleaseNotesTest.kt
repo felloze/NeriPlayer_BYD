@@ -66,7 +66,7 @@ class AppUpdateReleaseNotesTest {
         )
         val text = nested.config[SemanticsProperties.Text].single()
         assertEquals(
-            listOf("https://github.com/cwuom/NeriPlayer/issues/769"),
+            listOf("https://github.com/felloze/NeriPlayer_BYD/issues/769"),
             text.getLinkAnnotations(0, text.length).map { (it.item as LinkAnnotation.Url).url }
         )
         assertTrue(
@@ -90,7 +90,7 @@ class AppUpdateReleaseNotesTest {
 
         val started = shadowOf(application).nextStartedActivity
         assertEquals(Intent.ACTION_VIEW, started.action)
-        assertEquals("https://github.com/cwuom/NeriPlayer/issues/769", started.dataString)
+        assertEquals("https://github.com/felloze/NeriPlayer_BYD/issues/769", started.dataString)
     }
 
     @Test
