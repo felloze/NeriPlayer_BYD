@@ -37,6 +37,7 @@ import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -58,8 +59,17 @@ import moe.ouom.neriplayer.util.platform.PHONE_SMALLEST_SCREEN_WIDTH_DP
 import moe.ouom.neriplayer.util.platform.isCarUiMode
 
 internal val AppNavigationRailWidth = 96.dp
+internal val CarAppNavigationRailWidth = 120.dp
+internal val AppNavigationRailItemSpacing = 8.dp
+internal val CarAppNavigationRailItemSpacing = 24.dp
 private val AppNavigationRailMinWindowWidth = 840.dp
-private val CarNavigationRailMinWindowWidth = AppNavigationRailWidth + 320.dp
+private val CarNavigationRailMinContentWidth = 320.dp
+
+internal fun appNavigationRailWidth(isCar: Boolean): Dp =
+    if (isCar) CarAppNavigationRailWidth else AppNavigationRailWidth
+
+internal fun appNavigationRailItemSpacing(isCar: Boolean): Dp =
+    if (isCar) CarAppNavigationRailItemSpacing else AppNavigationRailItemSpacing
 
 // 在选择侧栏前消费剩余的水平安全区，侧栏内部不会再扣一次
 internal fun Modifier.carNavigationInsets(uiMode: Int, safeDrawing: WindowInsets): Modifier =
@@ -72,7 +82,7 @@ internal fun shouldUseAppNavigationRail(
     availableHeight: Dp = Dp.Infinity
 ): Boolean = if (isCarUiMode(uiMode) && availableWidth > availableHeight) {
     // 横屏车机把底栏让给列表，侧栏旁至少要放得下一列小屏手机的内容
-    availableWidth >= CarNavigationRailMinWindowWidth
+    availableWidth >= appNavigationRailWidth(true) + CarNavigationRailMinContentWidth
 } else {
     smallestScreenWidthDp >= PHONE_SMALLEST_SCREEN_WIDTH_DP && availableWidth >= AppNavigationRailMinWindowWidth
 }
@@ -98,6 +108,7 @@ internal fun AppAdaptiveNavigationContent(
     modifier: Modifier = Modifier,
     content: @Composable () -> Unit
 ) {
+    val railWidth = appNavigationRailWidth(isCarUiMode(LocalConfiguration.current.uiMode))
     val safeModifier = if (useNavigationRail) {
         modifier.windowInsetsPadding(
             WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom)
@@ -108,7 +119,7 @@ internal fun AppAdaptiveNavigationContent(
             // 侧栏由播放覆盖层自然盖住，避免覆盖层入场前突然消失或退出时突然出现
             Box(
                 Modifier
-                    .width(AppNavigationRailWidth)
+                    .width(railWidth)
                     .fillMaxHeight()
                     .focusProperties { canFocus = !showNowPlaying }
                     .pointerInput(showNowPlaying) {
@@ -143,6 +154,9 @@ internal fun AppNavigationRail(
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
+    val isCar = isCarUiMode(LocalConfiguration.current.uiMode)
+    val railWidth = appNavigationRailWidth(isCar)
+    val itemSpacing = appNavigationRailItemSpacing(isCar)
     val selectAlpha = resolveBottomBarSelectionAlpha(
         presentation.hasCustomBackground,
         presentation.alwaysUseNewTabStyle
@@ -162,7 +176,7 @@ internal fun AppNavigationRail(
     AdvancedGlassSurface(
         // 侧栏只覆盖背景，右栏的页面 backdrop 不在侧栏的采样范围内
         role = AdvancedGlassRole.NavigationRail,
-        modifier = modifier.width(AppNavigationRailWidth).fillMaxHeight().testTag("appNavigationRail"),
+        modifier = modifier.width(railWidth).fillMaxHeight().testTag("appNavigationRail"),
         fallbackColor = fallbackColor,
         tintColor = if (clean) {
             MaterialTheme.colorScheme.surfaceContainerLow
@@ -184,7 +198,7 @@ internal fun AppNavigationRail(
                         .heightIn(min = maxHeight)
                         .padding(vertical = 20.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterVertically)
+                    verticalArrangement = Arrangement.spacedBy(itemSpacing, Alignment.CenterVertically)
                 ) {
                     presentation.items.forEach { (destination, icon) ->
                         val label = stringResource(destination.labelResId)

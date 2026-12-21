@@ -6,6 +6,7 @@ import moe.ouom.neriplayer.ui.navigation.shouldSuppressPlaybackNavigation
 import moe.ouom.neriplayer.ui.navigation.reservedMiniPlayerHeight
 import moe.ouom.neriplayer.ui.navigation.appSnackbarStartInset
 import moe.ouom.neriplayer.ui.navigation.AppNavigationRailWidth
+import moe.ouom.neriplayer.ui.navigation.CarAppNavigationRailWidth
 import moe.ouom.neriplayer.ui.component.playback.NeriMiniPlayerDefaults
 import androidx.compose.ui.unit.dp
 import moe.ouom.neriplayer.ui.settings.route.isAppSettingsVisible
@@ -30,6 +31,7 @@ class AppPlaybackNavigationPresentationTest {
     @Test
     fun `snackbar avoids the visible rail but uses full width over the player`() {
         assertEquals(AppNavigationRailWidth, appSnackbarStartInset(true, false))
+        assertEquals(CarAppNavigationRailWidth, appSnackbarStartInset(true, false, CarAppNavigationRailWidth))
         assertEquals(0.dp, appSnackbarStartInset(true, true))
         assertEquals(0.dp, appSnackbarStartInset(false, false))
         assertEquals(0.dp, appSnackbarStartInset(false, true))

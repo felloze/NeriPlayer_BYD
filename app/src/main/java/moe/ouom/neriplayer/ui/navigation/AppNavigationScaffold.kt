@@ -77,6 +77,7 @@ import moe.ouom.neriplayer.ui.component.playback.NeriMiniPlayerDefaults
 import moe.ouom.neriplayer.ui.component.playback.MiniPlayerTabletControls
 import moe.ouom.neriplayer.ui.component.playback.resolvePlaybackWaiting
 import moe.ouom.neriplayer.util.platform.PHONE_SMALLEST_SCREEN_WIDTH_DP
+import moe.ouom.neriplayer.util.platform.isCarUiMode
 import moe.ouom.neriplayer.ui.effect.glass.LocalAdvancedGlassBackdrops
 import moe.ouom.neriplayer.ui.effect.glass.captureAdvancedGlassBackdrop
 import moe.ouom.neriplayer.ui.feedback.AppFeedbackHostEffect
@@ -144,8 +145,11 @@ internal fun reservedMiniPlayerHeight(hasSong: Boolean, showNowPlaying: Boolean,
         } else NeriMiniPlayerDefaults.Height
     } else 0.dp
 
-internal fun appSnackbarStartInset(useNavigationRail: Boolean, playbackOverlayVisible: Boolean) =
-    if (useNavigationRail && !playbackOverlayVisible) AppNavigationRailWidth else 0.dp
+internal fun appSnackbarStartInset(
+    useNavigationRail: Boolean,
+    playbackOverlayVisible: Boolean,
+    railWidth: Dp = AppNavigationRailWidth
+) = if (useNavigationRail && !playbackOverlayVisible) railWidth else 0.dp
 
 private fun positiveBottomBarHeight(nextHeight: Int, previousHeight: Int): Int =
     if (nextHeight > 0) nextHeight else previousHeight
@@ -162,6 +166,7 @@ internal fun AppNavigationScaffold(
     content: @Composable (BottomBarLayoutInsets) -> Unit
 ) {
     val configuration = LocalConfiguration.current
+    val navigationRailWidth = appNavigationRailWidth(isCarUiMode(configuration.uiMode))
     val dragBoundsOwner = remember { AppDragBoundsOwner() }
     val yieldsToIme = cleanFloatingChromeYieldsToIme()
     val miniPlayerReservesSpace = miniPlayer.hasSong && !yieldsToIme
@@ -183,7 +188,11 @@ internal fun AppNavigationScaffold(
                     NeriSnackbarHost(
                         hostState = snackbarHostState,
                         modifier = Modifier.padding(
-                            start = appSnackbarStartInset(useNavigationRail, bottomBar.showNowPlaying)
+                            start = appSnackbarStartInset(
+                                useNavigationRail,
+                                bottomBar.showNowPlaying,
+                                navigationRailWidth
+                            )
                         ),
                         bottomPadding = LocalMiniPlayerHeight.current
                     )

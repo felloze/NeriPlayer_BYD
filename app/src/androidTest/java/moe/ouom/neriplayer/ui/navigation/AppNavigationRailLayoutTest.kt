@@ -93,7 +93,7 @@ class AppNavigationRailLayoutTest {
 
     @Test
     fun carRailUsesOnlyTheRemainingHorizontalSafeArea() {
-        var width by mutableStateOf(416.dp)
+        var width by mutableStateOf(464.dp)
         var mode by mutableIntStateOf(Configuration.UI_MODE_TYPE_CAR)
         var consumed by mutableStateOf(0.dp)
         composeRule.setContent {
@@ -110,11 +110,11 @@ class AppNavigationRailLayoutTest {
         fun expect(width: Int, rail: Boolean) {
             composeRule.onNodeWithText("width=${width.dp} height=${320.dp} rail=$rail").assertIsDisplayed()
         }
-        expect(368, false)
-        composeRule.runOnIdle { width = 464.dp }
-        expect(416, true)
-        composeRule.runOnIdle { width = 440.dp; consumed = 24.dp }
-        expect(416, true)
+        expect(416, false)
+        composeRule.runOnIdle { width = 488.dp }
+        expect(440, true)
+        composeRule.runOnIdle { width = 464.dp; consumed = 24.dp }
+        expect(440, true)
         composeRule.runOnIdle { mode = Configuration.UI_MODE_TYPE_NORMAL }
         expect(440, false)
     }
