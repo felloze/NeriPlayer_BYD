@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - master
+      - byd
     paths-ignore:
       - '**/*.md'
       - '.github/ISSUE_TEMPLATE/**'

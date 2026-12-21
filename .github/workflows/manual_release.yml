@@ -54,9 +54,11 @@ jobs:
           TEST_RELEASE: ${{ inputs.test_release }}
         run: |
           set -euo pipefail
-          if [[ "$GITHUB_REPOSITORY" != "cwuom/NeriPlayer" && "$TEST_RELEASE" != "true" ]]; then
-            echo "::error::Only unsigned test releases are allowed outside cwuom/NeriPlayer."
-            exit 1
+          if [[ "$TEST_RELEASE" != "true" ]]; then
+            case "$GITHUB_REPOSITORY" in
+              cwuom/NeriPlayer|felloze/NeriPlayer_BYD) ;;
+              *) echo "::error::Only unsigned test releases are allowed for ${GITHUB_REPOSITORY}."; exit 1 ;;
+            esac
           fi
           if [[ -z "$TARGET_REF" && ( "$GITHUB_REF" != "$DEFAULT_BRANCH_REF" || "$NIGHTLY_TAG" != "nightly-${GITHUB_SHA}" ) ]]; then
             echo "::error::Nightly releases must target the triggering default-branch commit."
@@ -191,7 +193,7 @@ jobs:
         env:
           ORG_GRADLE_PROJECT_KEYSTORE_FILE: neri.jks
           ORG_GRADLE_PROJECT_KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
-          ORG_GRADLE_PROJECT_KEY_ALIAS: key0
+          ORG_GRADLE_PROJECT_KEY_ALIAS: aprees
           ORG_GRADLE_PROJECT_KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
         run: |
           python3 -B .release-tooling/.github/scripts/retry_on_network_failure.py -- \
