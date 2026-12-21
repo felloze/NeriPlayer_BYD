@@ -1,5 +1,8 @@
 [English](./README_EN.md) | [中文](./README.md) | [Türkçe](./README_TR.md)
 
+> [!NOTE]
+> 本仓库是面向 **比亚迪海豹08 EV（DiLink 150）** 车机适配的 NeriPlayer 分支版本，基于上游 [cwuom/NeriPlayer](https://github.com/cwuom/NeriPlayer) 定制，新增 BYD 车机语音协议桥接、车机界面与导航导轨适配等功能，并每天自动同步上游更新。
+
 <h1 align="center">NeriPlayer (音理音理!)</h1>
 
 <div align="center">
@@ -11,13 +14,14 @@
 <p><strong>🔬 研究人员：<a href="#研究文档与引用--for-researchers">研究文档、推荐阅读与引用方式 →</a></strong></p>
 
 <p>
-  <a href="https://github.com/cwuom/NeriPlayer/releases">
-    <img alt="Downloads" src="https://img.shields.io/github/downloads/cwuom/NeriPlayer/total?style=social" />
+  <a href="https://github.com/felloze/NeriPlayer_BYD/releases">
+    <img alt="Downloads" src="https://img.shields.io/github/downloads/felloze/NeriPlayer_BYD/total?style=social" />
   </a>
-  <a href="https://github.com/cwuom/NeriPlayer/releases/latest">
-    <img alt="Stable release" src="https://img.shields.io/github/v/release/cwuom/NeriPlayer?label=Release" />
+  <a href="https://github.com/felloze/NeriPlayer_BYD/releases/latest">
+    <img alt="Stable release" src="https://img.shields.io/github/v/release/felloze/NeriPlayer_BYD?label=Release" />
   </a>
   <img alt="Android 9+" src="https://img.shields.io/badge/Android-9%2B-3DDC84?logo=android&logoColor=white" />
+  <img alt="BYD Seal 08 EV DiLink 150" src="https://img.shields.io/badge/BYD-Seal%2008%20EV%20%7C%20DiLink%20150-1F6FEB" />
   <a href="https://t.me/ouom_pub">
     <img alt="Telegram" src="https://img.shields.io/badge/Telegram-@ouom__pub-blue" />
   </a>
@@ -108,6 +112,7 @@ NeriPlayer 中与研究相关的部分有独立的技术文档，中英双语，
 | 快速导航 | 说明 |
 | :--- | :--- |
 | [研究文档与引用](#研究文档与引用--for-researchers) | 面向研究人员的技术文档、阅读顺序与引用方式 |
+| [BYD 车机适配](#-byd-车机适配--byd-car-adaptation) | 海豹08 EV / DiLink 150 定制功能与差异说明 |
 | [快速体验](#快速体验--getting-started) | 下载 APK、获取 CI 构建或从源码编译 |
 | [核心特性](#核心特性--key-features) | 播放、音效、歌词与本地管理 |
 | [平台现状](#平台现状--platform-status) | 各平台的支持范围 |
@@ -123,6 +128,7 @@ NeriPlayer 中与研究相关的部分有独立的技术文档，中英双语，
 | **多源在线与自建库** | 网易云音乐、Bilibili、YouTube Music、本地音频与 Navidrome / OpenSubsonic（预览版）共用一个播放队列 |
 | **歌词** | LRC / YRC / TTML 逐行与逐字歌词、Bilibili CC 字幕、翻译音译、多源匹配；支持悬浮窗、状态栏、蓝牙 / 车载与系统级输出 |
 | **音频与视觉** | Media3 引擎、自研 DSP、10 段 EQ、AutoEQ、卡拉 OK 人声分离、32-bit 输出、USB 独占、DLNA / UPnP 投送；Material You 与 Clean 主题、流体背景、桌面小组件、启动器快捷方式 |
+| **BYD 车机适配** | 面向海豹08 EV（DiLink 150）的语音协议桥接、车机停靠栏与导航导轨适配 |
 | **本地优先与自有同步** | 数据默认保存在本地；可选把元数据同步到你自己的 GitHub 仓库或 WebDAV |
 | **可恢复运行** | 脱机模式、安全模式、JVM / Native 崩溃日志、ANR 记录与调试探针 |
 
@@ -143,6 +149,19 @@ NeriPlayer 是基于 **Jetpack Compose + Media3** 的原生 Android 音频播放
 > - **GitHub / WebDAV 同步**：同步歌单与统计等元数据，不传音频文件，也不含音乐服务器配置与凭据。
 
 架构、启动链路与测试说明见 [docs/implementation.md](./docs/implementation.md) 与 [CONTRIBUTING.md](./CONTRIBUTING.md)。
+
+## 🚗 BYD 车机适配 / BYD Car Adaptation
+
+本分支针对 **比亚迪海豹08 EV（DiLink 150）** 车机做了以下定制：
+
+- **车机语音协议桥接**：接入 BYD AUTOVOICE 广播（`com.byd.autovoice`），支持通过车机语音控制播放、点播歌单与队列播放。
+- **车机界面适配**：横屏车机使用左侧导航导轨，导轨宽度加宽至 120dp、按键间距 24dp；保持车机停靠栏可见，首页支持自定义头部开关。
+- **应用标识适配**：使用车机媒体识别所需的包名 `com.luna.music.car`。
+- **项目与更新指向本仓库**：设置页「项目」链接、问题反馈与软件更新均指向 [felloze/NeriPlayer_BYD Releases](https://github.com/felloze/NeriPlayer_BYD/releases)。
+- **上游同步**：通过 GitHub Actions 每天自动合并上游 `cwuom/NeriPlayer` 的 `master`；发生冲突时停止推送并创建 issue 提醒。
+
+> [!NOTE]
+> 本项目是上游 NeriPlayer 的第三方车机适配分支，原项目版权与 GPLv3 许可保持不变；上游功能与模型下载说明仍然适用。
 
 ### 连接音乐服务器
 
@@ -263,37 +282,21 @@ NeriPlayer 是基于 **Jetpack Compose + Media3** 的原生 Android 音频播放
 
 ### a. 下载稳定版（推荐）
 
-在[最新稳定版](https://github.com/cwuom/NeriPlayer/releases/latest)页面下载适合设备架构的 APK。
-
-| APK 架构 (ABI) | 适用设备 |
-| :--- | :--- |
-| `arm64-v8a` | 绝大多数现代手机与平板（推荐） |
-| `armeabi-v7a` | 较老的 32 位 ARM 设备 |
-| `x86` / `x86_64` | 桌面模拟器、Intel 设备或 Chromebook |
+在[本仓库 Releases](https://github.com/felloze/NeriPlayer_BYD/releases) 页面下载最新的 APK。当前 BYD 分支发布的是单 APK 构建；如需按 ABI 分包的版本或上游 Nightly/CI 构建，请前往[上游 Releases](https://github.com/cwuom/NeriPlayer/releases)。
 
 > [!IMPORTANT]
 > 稳定版在一批功能完成并通过测试后手动发布，但可能仍然包含尚未发现的问题。
 
-### b. 下载 Nightly 预发布版
+### b. Nightly 与 CI 构建
 
-在 [GitHub Releases](https://github.com/cwuom/NeriPlayer/releases) 中选择标有 **Nightly** 的预发布版。每版提供上表四种架构的已签名 APK。CI 每天 22:00（UTC+8）检查默认分支的最新提交，每个提交只发布一次 Nightly，并且只保留最新的一个 Nightly。
+当前 BYD 分支暂未启用独立的 Nightly / CI 发布通道，应用内「设置 → 关于 → 软件更新」请使用 Release 通道。上游的 Nightly 与 CI 说明见 [上游仓库快速体验](https://github.com/cwuom/NeriPlayer#快速体验--getting-started)。
 
-如果你在使用 Nightly 预发布版时遇到问题，也欢迎随时[提交问题报告](https://github.com/cwuom/NeriPlayer/issues/new?template=bug-report.yml)。请附上构建版本和复现步骤，方便我们定位问题。
-
-### c. 下载 CI 版本
-
-1. 前往 [Android CI](https://github.com/cwuom/NeriPlayer/actions/workflows/android_ci.yml)，下载最近一次成功构建的 Artifacts 并解压。
-2. 或访问 Telegram 频道 [NeriPlayer CI Builds](https://t.me/neriplayer_ci)。
-3. 或在应用内「设置 → 关于 → 软件更新」选择 CI 通道。master 每次通过 CI 后，安装包会同步到滚动预发布 [`ci-build`](https://github.com/cwuom/NeriPlayer/releases/tag/ci-build)。
-
-> master 分支 CI 默认上传 `arm64-v8a` APK。
-
-### d. 本地构建
+### c. 本地构建
 
 1. 克隆仓库并初始化子模块：
    ```bash
-   git clone --recursive https://github.com/cwuom/NeriPlayer.git
-   cd NeriPlayer
+   git clone --recursive https://github.com/felloze/NeriPlayer_BYD.git
+   cd NeriPlayer_BYD
    ```
 2. 安装 JDK 17，用最新稳定版 Android Studio 打开并同步依赖。
 3. 运行 `:playback:runtime` JVM 测试或全量模块门禁时，另需 JDK 21（生产字节码目标仍为 17）。
@@ -437,14 +440,14 @@ NeriPlayer 可把本地元数据同步到**你自己的** GitHub 仓库或 WebDA
 - [ ] 持续扩展第三方平台的播放、库页和账号能力
 - [ ] 完善 QQ 音乐账号能力、库页数据与授权链路
 
-已落地的功能见 [Releases](https://github.com/cwuom/NeriPlayer/releases) 与提交历史。
+已落地的功能见 [Releases](https://github.com/felloze/NeriPlayer_BYD/releases) 与提交历史。
 
 ---
 
 ## 问题反馈 / Bug Report
 
 - 反馈前先开启开发者模式（设置页点击 **版本号** 7 次），应用会启用普通文件日志，崩溃日志单独保存。
-- 前往 [Issues](https://github.com/cwuom/NeriPlayer/issues)，提供系统版本、机型、应用版本、复现步骤与关键日志。
+- 前往 [Issues](https://github.com/felloze/NeriPlayer_BYD/issues)，提供系统版本、机型、应用版本、复现步骤与关键日志。
 - Windows 过滤日志：`adb logcat | findstr NeriPlayer`
 - Linux / macOS 过滤日志：`adb logcat | grep NeriPlayer`
 
