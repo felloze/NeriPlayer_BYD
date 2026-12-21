@@ -105,6 +105,7 @@ internal fun searchSettingsEntries(
 
 internal fun AutoSettingInfo.settingsPage(): SettingsPage? {
     if (keyName == "lan_listen_nudge_ms") return SettingsPage.ListenTogether
+    if (keyName == "home_title_bar_visible") return SettingsPage.Theme
     if (keyName in PlatformSyncSettingKeys) return SettingsPage.Accounts
     if (keyName in LyricAppearanceSettingKeys) {
         return SettingsPage.Lyrics
@@ -224,6 +225,7 @@ internal fun settingsSearchScrollAnchor(
             "manual:theme_mode" -> SettingsSearchScrollAnchor(itemIndex = 2)
             "manual:theme_palette_style" -> SettingsSearchScrollAnchor(itemIndex = 4)
             "manual:theme_color_spec" -> SettingsSearchScrollAnchor(itemIndex = 5)
+            "setting:home_title_bar_visible" -> SettingsSearchScrollAnchor(itemIndex = 6)
             else -> SettingsSearchScrollAnchor(itemIndex = 3)
         }
         SettingsPage.Motion -> SettingsSearchScrollAnchor(
@@ -386,8 +388,7 @@ private val PersonalizationHomeTargets = setOf(
     "setting:home_card_radar",
     "setting:home_card_recommended",
     "setting:home_card_bilibili",
-    "setting:home_greeting_visible",
-    "setting:home_title_bar_visible"
+    "setting:home_greeting_visible"
 ) + internationalHomeSectionTitles.keys.map { "manual:international_home_$it" } + internationalHomeFeedKindTargets.values
 
 private val PersonalizationPlaybackInfoTargets = setOf(

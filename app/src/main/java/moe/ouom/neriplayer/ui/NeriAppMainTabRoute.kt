@@ -107,6 +107,7 @@ internal fun AppMainTabRoute(
             onBiliUploaderClick = detail::navigateToBiliUploader,
             offlineMode = offlineMode,
             onSongClick = playback::playSongsAndOpenNowPlaying,
+            showTitleBar = prefs.showHomeTitleBar,
             onSongClickWithSourceRoute = playback::playSongsAndOpenNowPlaying,
             neteasePlaylistSourceRoute = ::neteasePlaylistSourceRoute,
             onSongPlayPreservingQueue =
@@ -142,6 +143,7 @@ internal fun AppMainTabRoute(
                 },
                 reselectRequests = mainTabReselectDispatcher.requestsFor(Destinations.Library.route),
                 offlineMode = offlineMode,
+                showTitleBar = prefs.showHomeTitleBar,
                 coherentFeedbackEnabled = coherentFeedbackEnabled,
                 renderScene = { sceneMotion, sceneDepth, sceneContent ->
                     navigationSceneRenderer.RenderMainTabNavigationScene(sceneMotion, sceneDepth, sceneContent)

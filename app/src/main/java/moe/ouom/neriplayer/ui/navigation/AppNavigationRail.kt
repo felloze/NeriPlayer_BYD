@@ -1,7 +1,6 @@
 package moe.ouom.neriplayer.ui.navigation
 
 import android.content.res.Configuration
-import androidx.compose.material3.LocalTextStyle
 import moe.ouom.neriplayer.ui.component.navigation.cleanSelectedTabIcon
 import moe.ouom.neriplayer.ui.theme.LocalHasCustomBackground
 import moe.ouom.neriplayer.ui.theme.NeriDesign
@@ -20,6 +19,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
@@ -30,6 +30,7 @@ import androidx.compose.material3.NavigationRail
 import androidx.compose.material3.NavigationRailItem
 import androidx.compose.material3.NavigationRailItemDefaults
 import androidx.compose.material3.Text
+import androidx.compose.material3.Typography
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -42,6 +43,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -62,6 +64,8 @@ internal val AppNavigationRailWidth = 96.dp
 internal val CarAppNavigationRailWidth = 120.dp
 internal val AppNavigationRailItemSpacing = 8.dp
 internal val CarAppNavigationRailItemSpacing = 24.dp
+internal val AppNavigationRailIconSize = 24.dp
+internal val CarAppNavigationRailIconSize = 28.dp
 private val AppNavigationRailMinWindowWidth = 840.dp
 private val CarNavigationRailMinContentWidth = 320.dp
 
@@ -70,6 +74,26 @@ internal fun appNavigationRailWidth(isCar: Boolean): Dp =
 
 internal fun appNavigationRailItemSpacing(isCar: Boolean): Dp =
     if (isCar) CarAppNavigationRailItemSpacing else AppNavigationRailItemSpacing
+
+internal fun appNavigationRailIconSize(isCar: Boolean): Dp =
+    if (isCar) CarAppNavigationRailIconSize else AppNavigationRailIconSize
+
+internal fun appNavigationRailSafeSides(isCar: Boolean): WindowInsetsSides =
+    if (isCar) {
+        WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom
+    } else {
+        WindowInsetsSides.Horizontal
+    }
+
+internal fun appNavigationRailLabelStyle(
+    isCar: Boolean,
+    clean: Boolean,
+    typography: Typography
+): TextStyle = when {
+    isCar -> typography.labelLarge
+    clean -> typography.labelSmall
+    else -> typography.labelMedium
+}
 
 // 在选择侧栏前消费剩余的水平安全区，侧栏内部不会再扣一次
 internal fun Modifier.carNavigationInsets(uiMode: Int, safeDrawing: WindowInsets): Modifier =
@@ -91,10 +115,11 @@ internal fun resolveAppNavigationLayoutInsets(
     useNavigationRail: Boolean,
     baseBlurRequested: Boolean,
     bottomBarInset: Dp,
-    reservedMiniPlayerHeight: Dp
+    reservedMiniPlayerHeight: Dp,
+    railMiniPlayerBottomInset: Dp = 0.dp
 ): BottomBarLayoutInsets = if (useNavigationRail) {
     // 侧栏宿主已经消费系统底部安全区，页面只需要给迷你播放器留位置
-    BottomBarLayoutInsets(0.dp, reservedMiniPlayerHeight, 0.dp)
+    BottomBarLayoutInsets(0.dp, reservedMiniPlayerHeight, railMiniPlayerBottomInset)
 } else {
     resolveBottomBarLayoutInsets(baseBlurRequested, bottomBarInset, reservedMiniPlayerHeight)
 }
@@ -108,10 +133,12 @@ internal fun AppAdaptiveNavigationContent(
     modifier: Modifier = Modifier,
     content: @Composable () -> Unit
 ) {
-    val railWidth = appNavigationRailWidth(isCarUiMode(LocalConfiguration.current.uiMode))
+    val configuration = LocalConfiguration.current
+    val isCar = isCarUiMode(configuration.uiMode)
+    val railWidth = appNavigationRailWidth(isCar)
     val safeModifier = if (useNavigationRail) {
         modifier.windowInsetsPadding(
-            WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom)
+            WindowInsets.safeDrawing.only(appNavigationRailSafeSides(isCar))
         )
     } else modifier
     Row(safeModifier) {
@@ -157,6 +184,7 @@ internal fun AppNavigationRail(
     val isCar = isCarUiMode(LocalConfiguration.current.uiMode)
     val railWidth = appNavigationRailWidth(isCar)
     val itemSpacing = appNavigationRailItemSpacing(isCar)
+    val iconSize = appNavigationRailIconSize(isCar)
     val selectAlpha = resolveBottomBarSelectionAlpha(
         presentation.hasCustomBackground,
         presentation.alwaysUseNewTabStyle
@@ -215,13 +243,13 @@ internal fun AppNavigationRail(
                                 } else {
                                     icon
                                 }
-                                Icon(railIcon, contentDescription = label)
+                                Icon(railIcon, contentDescription = label, modifier = Modifier.size(iconSize))
                             },
                             modifier = Modifier.testTag("appNavigationItem_${destination.route}"),
                             label = {
                                 if (selected || clean) {
                                     Text(label, modifier = Modifier.testTag("appNavigationLabel_${destination.route}"),
-                                        style = if (clean) MaterialTheme.typography.labelSmall else LocalTextStyle.current,
+                                        style = appNavigationRailLabelStyle(isCar, clean, MaterialTheme.typography),
                                         maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
                                 }
                             },

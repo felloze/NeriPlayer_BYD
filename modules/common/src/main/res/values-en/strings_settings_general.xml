@@ -51,7 +51,7 @@
     <string name="settings_home_greeting_visible">Show Home Greeting and Date</string>
     <string name="settings_home_greeting_visible_desc">Show the greeting and date under the title bar. Turn off to save top space.</string>
     <string name="settings_home_title_bar_visible">Show Top Title Bar</string>
-    <string name="settings_home_title_bar_visible_desc">Hide the top title bar on Home and use pull-to-refresh instead.</string>
+    <string name="settings_home_title_bar_visible_desc">Hide the large title bars on Home, Explore, Library, and Settings to reduce top space. Home switches to pull-to-refresh; Library and Settings keep their quick action buttons.</string>
     <string name="settings_personalization_start_section">Start and Input</string>
     <string name="settings_personalization_start_section_desc">Set the default entry and keyboard behavior.</string>
     <string name="settings_personalization_home_section">Home Sections</string>

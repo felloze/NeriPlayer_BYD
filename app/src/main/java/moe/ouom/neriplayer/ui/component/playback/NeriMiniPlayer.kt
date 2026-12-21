@@ -332,7 +332,8 @@ fun NeriMiniPlayer(
     clearCover: Boolean = false,
     // 不贴底栏单独悬浮时传入完整圆角外形, 玻璃层和裁切共用同一个形状
     containerShape: Shape? = null,
-    immediatePlaybackWaiting: Boolean = false
+    immediatePlaybackWaiting: Boolean = false,
+    bottomGap: Dp = 6.dp
 ) {
     val context = LocalContext.current
     val config = LocalConfiguration.current
@@ -721,7 +722,7 @@ fun NeriMiniPlayer(
             .height(if (useTabletControls) NeriMiniPlayerDefaults.TabletHeight else NeriMiniPlayerDefaults.Height)
             // aligned with the floating tab bar's side margins, with a small gap above it
             .padding(horizontal = if (useTabletControls) 0.dp else if (cleanStyle) 16.dp else 8.dp)
-            .padding(bottom = if (cleanStyle && !useTabletControls) 6.dp else 0.dp)
+            .padding(bottom = if (cleanStyle) bottomGap else 0.dp)
             .onGloballyPositioned { coordinates ->
                 sharedCoverFlight?.reportMiniPlayerContainer(coordinates.boundsInWindow())
             }

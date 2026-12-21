@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
@@ -149,6 +150,9 @@ internal fun MiuixSettingsHomeScaffold(
     topAppBarState: TopAppBarState,
     title: @Composable () -> Unit,
     modifier: Modifier = Modifier,
+    showTitleBar: Boolean = true,
+    compactTitle: (@Composable () -> Unit)? = null,
+    compactActions: (@Composable () -> Unit)? = null,
     content: LazyListScope.() -> Unit
 ) {
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior(
@@ -172,33 +176,41 @@ internal fun MiuixSettingsHomeScaffold(
         modifier = modifier
             .fillMaxSize()
             .background(Color.Transparent)
-            .nestedScroll(scrollBehavior.nestedScrollConnection),
+            .then(
+                if (showTitleBar) {
+                    Modifier.nestedScroll(scrollBehavior.nestedScrollConnection)
+                } else {
+                    Modifier
+                }
+            ),
         containerColor = Color.Transparent,
         // 底部避让由导航宿主和列表留白负责，滚动视口应延伸到系统导航区
         contentWindowInsets = ScaffoldDefaults.contentWindowInsets.only(
             WindowInsetsSides.Top + WindowInsetsSides.Horizontal
         ),
         topBar = {
-            NeriLargeTopAppBar(
-                title = {
-                    // large top app bars compose both title slots, but only one is visible
-                    val isExpandedTitleSlot = isExpandedTitleSlot()
-                    CompositionLocalProvider(
-                        LocalAdvancedGlassBackdropRegistrationEnabled provides
-                            if (isExpandedTitleSlot) {
-                                showExpandedTitleMask
-                            } else {
-                                !showExpandedTitleMask
-                            }
-                    ) {
-                        title()
-                    }
-                },
-                modifier = Modifier.scrollToTopOnTitleBarTap {
-                    scrollMainTabToTop(topAppBarState) { listState.scrollToTopForReselect() }
-                },
-                scrollBehavior = scrollBehavior
-            )
+            if (showTitleBar) {
+                NeriLargeTopAppBar(
+                    title = {
+                        // large top app bars compose both title slots, but only one is visible
+                        val isExpandedTitleSlot = isExpandedTitleSlot()
+                        CompositionLocalProvider(
+                            LocalAdvancedGlassBackdropRegistrationEnabled provides
+                                if (isExpandedTitleSlot) {
+                                    showExpandedTitleMask
+                                } else {
+                                    !showExpandedTitleMask
+                                }
+                        ) {
+                            title()
+                        }
+                    },
+                    modifier = Modifier.scrollToTopOnTitleBarTap {
+                        scrollMainTabToTop(topAppBarState) { listState.scrollToTopForReselect() }
+                    },
+                    scrollBehavior = scrollBehavior
+                )
+            }
         }
     ) { innerPadding ->
         Box(
@@ -207,20 +219,41 @@ internal fun MiuixSettingsHomeScaffold(
                 .padding(innerPadding),
             contentAlignment = Alignment.TopCenter
         ) {
-            LazyColumn(
+            Column(
                 modifier = Modifier
                     .widthIn(max = MiuixSettingsTabletMaxWidth)
-                    .fillMaxSize(),
-                state = listState,
-                contentPadding = PaddingValues(
-                    start = horizontalPadding,
-                    end = horizontalPadding,
-                    top = 10.dp,
-                    bottom = 18.dp + miniPlayerHeight
-                ),
-                verticalArrangement = Arrangement.spacedBy(settingsListSpacing),
-                content = content
-            )
+                    .fillMaxSize()
+            ) {
+                if (!showTitleBar && (compactTitle != null || compactActions != null)) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(48.dp)
+                            .padding(horizontal = horizontalPadding),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        if (compactTitle != null) {
+                            compactTitle()
+                        }
+                        Spacer(Modifier.weight(1f))
+                        compactActions?.invoke()
+                    }
+                }
+                LazyColumn(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .weight(1f),
+                    state = listState,
+                    contentPadding = PaddingValues(
+                        start = horizontalPadding,
+                        end = horizontalPadding,
+                        top = 10.dp,
+                        bottom = 18.dp + miniPlayerHeight
+                    ),
+                    verticalArrangement = Arrangement.spacedBy(settingsListSpacing),
+                    content = content
+                )
+            }
         }
     }
 }
@@ -447,6 +480,38 @@ private fun MiuixSettingsPageRow(
     }
 }
 
+@Composable
+private fun MiuixSettingsCompactDetailTopBar(
+    title: String,
+    onBack: () -> Unit,
+    showBackButton: Boolean
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .statusBarsPadding()
+            .height(48.dp)
+            .padding(horizontal = 8.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        if (showBackButton) {
+            IconButton(onClick = onBack) {
+                Icon(
+                    imageVector = Icons.AutoMirrored.Outlined.ArrowBack,
+                    contentDescription = stringResource(CoreCommonR.string.action_back)
+                )
+            }
+        }
+        Text(
+            text = title,
+            style = MaterialTheme.typography.titleMedium,
+            modifier = Modifier.padding(start = if (showBackButton) 4.dp else 16.dp),
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
+    }
+}
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun MiuixSettingsDetailScaffold(
@@ -456,6 +521,7 @@ internal fun MiuixSettingsDetailScaffold(
     topAppBarState: TopAppBarState,
     modifier: Modifier = Modifier,
     showBackButton: Boolean = true,
+    compactTitleBar: Boolean = false,
     content: LazyListScope.() -> Unit
 ) {
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior(
@@ -478,29 +544,43 @@ internal fun MiuixSettingsDetailScaffold(
         modifier = modifier
             .fillMaxSize()
             .background(Color.Transparent)
-            .nestedScroll(scrollBehavior.nestedScrollConnection),
+            .then(
+                if (compactTitleBar) {
+                    Modifier
+                } else {
+                    Modifier.nestedScroll(scrollBehavior.nestedScrollConnection)
+                }
+            ),
         containerColor = Color.Transparent,
         contentWindowInsets = ScaffoldDefaults.contentWindowInsets.only(
             WindowInsetsSides.Top + WindowInsetsSides.Horizontal
         ),
         topBar = {
-            NeriLargeTopAppBar(
-                title = { Text(title) },
-                navigationIcon = {
-                    if (showBackButton) {
-                        IconButton(onClick = onBack) {
-                            Icon(
-                                imageVector = Icons.AutoMirrored.Outlined.ArrowBack,
-                                contentDescription = stringResource(CoreCommonR.string.action_back)
-                            )
+            if (compactTitleBar) {
+                MiuixSettingsCompactDetailTopBar(
+                    title = title,
+                    onBack = onBack,
+                    showBackButton = showBackButton
+                )
+            } else {
+                NeriLargeTopAppBar(
+                    title = { Text(title) },
+                    navigationIcon = {
+                        if (showBackButton) {
+                            IconButton(onClick = onBack) {
+                                Icon(
+                                    imageVector = Icons.AutoMirrored.Outlined.ArrowBack,
+                                    contentDescription = stringResource(CoreCommonR.string.action_back)
+                                )
+                            }
                         }
-                    }
-                },
-                modifier = Modifier.scrollToTopOnTitleBarTap {
-                    scrollMainTabToTop(topAppBarState) { listState.scrollToTopForReselect() }
-                },
-                scrollBehavior = scrollBehavior
-            )
+                    },
+                    modifier = Modifier.scrollToTopOnTitleBarTap {
+                        scrollMainTabToTop(topAppBarState) { listState.scrollToTopForReselect() }
+                    },
+                    scrollBehavior = scrollBehavior
+                )
+            }
         }
     ) { innerPadding ->
         Box(
@@ -542,6 +622,9 @@ internal fun MiuixSettingsResponsiveDetailScaffold(
     homeTopAppBarState: TopAppBarState,
     homeTitle: @Composable () -> Unit,
     homeContent: LazyListScope.() -> Unit,
+    showHomeTitleBar: Boolean = true,
+    homeCompactTitle: (@Composable () -> Unit)? = null,
+    homeCompactActions: (@Composable () -> Unit)? = null,
     detailContent: (LazyListScope.(SettingsPage) -> Unit)? = null,
     detailListStates: Map<SettingsPage, LazyListState>? = null,
     detailTopAppBarStates: Map<SettingsPage, TopAppBarState>? = null,
@@ -575,6 +658,9 @@ internal fun MiuixSettingsResponsiveDetailScaffold(
                 listState = homeListState,
                 topAppBarState = homeTopAppBarState,
                 title = homeTitle,
+                showTitleBar = showHomeTitleBar,
+                compactTitle = homeCompactTitle,
+                compactActions = homeCompactActions,
                 content = homeContent
             )
         }
@@ -591,6 +677,7 @@ internal fun MiuixSettingsResponsiveDetailScaffold(
                     listState = listState,
                     topAppBarState = topAppBarState,
                     showBackButton = false,
+                    compactTitleBar = !showHomeTitleBar,
                     content = content
                 )
             } else {
@@ -610,7 +697,8 @@ internal fun MiuixSettingsResponsiveDetailScaffold(
                                 showSplitDetailBackButton
                             } else {
                                 page.backTargetPage() != null
-                            }
+                            },
+                            compactTitleBar = !showHomeTitleBar
                         ) {
                             if (detailContent == null) {
                                 content()

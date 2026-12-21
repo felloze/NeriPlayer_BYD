@@ -104,6 +104,29 @@ internal fun SettingsPersonalizationStartCard(
 }
 
 @Composable
+internal fun SettingsTitleBarCard(
+    checked: Boolean,
+    onCheckedChange: (Boolean) -> Unit,
+    highlightTargetId: String?,
+    highlightPulse: Int,
+    onHighlightFinished: (() -> Unit)?
+) {
+    AutoSettingsListItem(
+        setting = AutoSettingsMetadata.requireSetting(AutoSettingsKeys.HOME_TITLE_BAR_VISIBLE),
+        trailingContent = {
+            MiuixSettingsSwitch(
+                checked = checked,
+                onCheckedChange = onCheckedChange
+            )
+        },
+        highlightTargetId = highlightTargetId,
+        highlightPulse = highlightPulse,
+        onHighlightFinished = onHighlightFinished,
+        onClick = { onCheckedChange(!checked) }
+    )
+}
+
+@Composable
 internal fun SettingsPersonalizationPlaybackInfoCard(
     autoSettingsRepository: AutoSettingsRepository,
     scope: CoroutineScope,

@@ -215,6 +215,15 @@ internal fun AppNavigationScaffold(
                     showNowPlaying = false,
                     configuration.smallestScreenWidthDp
                 )
+                val railMiniPlayerBottomInset = if (
+                    useNavigationRail && !isCarUiMode(configuration.uiMode)
+                ) {
+                    with(LocalDensity.current) {
+                        WindowInsets.safeDrawing.getBottom(this).toDp()
+                    }
+                } else {
+                    0.dp
+                }
                 val layoutInsets = resolveAppNavigationLayoutInsets(
                     useNavigationRail = useNavigationRail,
                     baseBlurRequested = shouldExtendContentBehindBottomBar(
@@ -222,7 +231,8 @@ internal fun AppNavigationScaffold(
                         floatingBottomBar = NeriDesign.isClean
                     ),
                     bottomBarInset = innerPadding.calculateBottomPadding().coerceAtLeast(0.dp),
-                    reservedMiniPlayerHeight = pageReservedMiniPlayerHeight
+                    reservedMiniPlayerHeight = pageReservedMiniPlayerHeight,
+                    railMiniPlayerBottomInset = railMiniPlayerBottomInset
                 )
                 // 让拖拽手势按需读取坐标，避免底栏进出场时逐帧重组歌单
                 val hasSong by rememberUpdatedState(miniPlayer.hasSong)
@@ -252,6 +262,7 @@ internal fun AppNavigationScaffold(
                             onExpandNowPlaying = onExpandNowPlaying,
                             onOpenCurrentPlaybackSource = onOpenCurrentPlaybackSource,
                             onMiniPlayerBoundsChanged = dragBoundsOwner::updateMiniPlayerBounds,
+                            miniPlayerBottomGap = if (useNavigationRail) 0.dp else 6.dp,
                             content = content
                         )
                     }
@@ -403,6 +414,7 @@ private fun AppManagedProcessingLayer(
     onExpandNowPlaying: () -> Unit,
     onOpenCurrentPlaybackSource: (() -> Unit)?,
     onMiniPlayerBoundsChanged: (Rect) -> Unit,
+    miniPlayerBottomGap: Dp,
     content: @Composable (BottomBarLayoutInsets) -> Unit
 ) {
     val (owner, presentation) = rememberManagedProcessingBannerSession()
@@ -437,6 +449,7 @@ private fun AppManagedProcessingLayer(
                 showNowPlaying = showNowPlaying,
                 offlineMode = offlineMode,
                 bottomPadding = layoutInsets.miniPlayerBottomPadding,
+                bottomGap = miniPlayerBottomGap,
                 onExpandNowPlaying = onExpandNowPlaying,
                 onOpenCurrentPlaybackSource = onOpenCurrentPlaybackSource,
                 onBoundsChanged = onMiniPlayerBoundsChanged
@@ -535,6 +548,7 @@ private fun AppMiniPlayerOverlay(
     showNowPlaying: Boolean,
     offlineMode: Boolean,
     bottomPadding: Dp,
+    bottomGap: Dp,
     onExpandNowPlaying: () -> Unit,
     onOpenCurrentPlaybackSource: (() -> Unit)?,
     onBoundsChanged: (Rect) -> Unit
@@ -596,7 +610,8 @@ private fun AppMiniPlayerOverlay(
                 ),
                 immediatePlaybackWaiting = lanControls.preparing,
                 isAudioRouteMuted = controls.routeMuted,
-                tabletControls = tabletControls
+                tabletControls = tabletControls,
+                bottomGap = bottomGap
             )
         }
     }

@@ -1,7 +1,10 @@
 package moe.ouom.neriplayer.ui.navigation
 
 import android.content.res.Configuration
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.material3.Typography
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import moe.ouom.neriplayer.ui.BottomBarLayoutInsets
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -26,6 +29,17 @@ class AppNavigationRailPolicyTest {
         assertEquals(120.dp, appNavigationRailWidth(true))
         assertEquals(8.dp, appNavigationRailItemSpacing(false))
         assertEquals(24.dp, appNavigationRailItemSpacing(true))
+    }
+
+    @Test
+    fun `car rail enlarges icons and labels while keeping tablet and phone sizes`() {
+        assertEquals(24.dp, appNavigationRailIconSize(false))
+        assertEquals(28.dp, appNavigationRailIconSize(true))
+        val typography = Typography()
+        assertEquals(14.sp, appNavigationRailLabelStyle(true, false, typography).fontSize)
+        assertEquals(14.sp, appNavigationRailLabelStyle(true, true, typography).fontSize)
+        assertEquals(typography.labelMedium, appNavigationRailLabelStyle(false, false, typography))
+        assertEquals(typography.labelSmall, appNavigationRailLabelStyle(false, true, typography))
     }
 
     @Test
@@ -69,6 +83,25 @@ class AppNavigationRailPolicyTest {
         assertEquals(
             BottomBarLayoutInsets(0.dp, 144.dp, 80.dp),
             resolveAppNavigationLayoutInsets(false, true, 80.dp, 64.dp)
+        )
+    }
+
+    @Test
+    fun `rail keeps car dock inset but lets normal landscape use the gesture area`() {
+        assertEquals(
+            WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom,
+            appNavigationRailSafeSides(isCar = true)
+        )
+        assertEquals(WindowInsetsSides.Horizontal, appNavigationRailSafeSides(isCar = false))
+        assertEquals(
+            BottomBarLayoutInsets(0.dp, 64.dp, 24.dp),
+            resolveAppNavigationLayoutInsets(
+                useNavigationRail = true,
+                baseBlurRequested = false,
+                bottomBarInset = 80.dp,
+                reservedMiniPlayerHeight = 64.dp,
+                railMiniPlayerBottomInset = 24.dp
+            )
         )
     }
 }

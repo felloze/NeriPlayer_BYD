@@ -129,6 +129,7 @@ import moe.ouom.neriplayer.ui.screen.tab.settings.appearance.SettingsPersonaliza
 import moe.ouom.neriplayer.ui.screen.tab.settings.appearance.SettingsPersonalizationHighlight
 import moe.ouom.neriplayer.ui.screen.tab.settings.appearance.SettingsPersonalizationRepositories
 import moe.ouom.neriplayer.ui.screen.tab.settings.appearance.SettingsPersonalizationPlaybackInfoCard
+import moe.ouom.neriplayer.ui.screen.tab.settings.appearance.SettingsTitleBarCard
 import moe.ouom.neriplayer.ui.screen.tab.settings.appearance.settingsPersonalizationPageItems
 import moe.ouom.neriplayer.ui.screen.tab.settings.appearance.ThemeAutoModeListItem
 import moe.ouom.neriplayer.ui.screen.tab.settings.appearance.ThemeColorSpecSelector
@@ -320,16 +321,25 @@ internal fun SettingsScreen(
 
     val showSplitDetailBackButton = navigation.showSplitDetailBackButton
     val isolateAdvancedGlassTransitions = LocalAdvancedGlassController.current.isEnabled
+    val settingsHomeActions: @Composable () -> Unit = {
+        ThemeModeActionButton(
+            isDarkTheme = environment.isDarkTheme,
+            onToggleRequest = environment.onThemeToggleRequest
+        )
+    }
+    val settingsHomeCompactTitle: @Composable () -> Unit = {
+        Text(
+            text = stringResource(CoreCommonR.string.settings_title),
+            style = MaterialTheme.typography.titleMedium
+        )
+    }
     val settingsHomeTitle: @Composable () -> Unit = {
         Row(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             Text(stringResource(CoreCommonR.string.settings_title))
-            ThemeModeActionButton(
-                isDarkTheme = environment.isDarkTheme,
-                onToggleRequest = environment.onThemeToggleRequest
-            )
+            settingsHomeActions()
         }
     }
     val settingsHomeContent: LazyListScope.() -> Unit = {
@@ -346,6 +356,9 @@ internal fun SettingsScreen(
                     listState = listState,
                     topAppBarState = navigation.homeTopAppBarState,
                     title = settingsHomeTitle,
+                    showTitleBar = otherState.homeCards.showHomeTitleBar,
+                    compactTitle = settingsHomeCompactTitle,
+                    compactActions = settingsHomeActions,
                     content = settingsHomeContent
                 )
             },
@@ -573,6 +586,15 @@ internal fun SettingsScreen(
                                         highlightPulse = settingsHighlightPulse,
                                         onHighlightFinished = onSettingsHighlightFinished
                                     )
+                                )
+                            }
+                            miuixSettingsSectionCardItem(key = "${selectedPage.name}:title_bar") {
+                                SettingsTitleBarCard(
+                                    checked = otherState.homeCards.showHomeTitleBar,
+                                    onCheckedChange = homeActions::setHomeTitleBarVisible,
+                                    highlightTargetId = settingsHighlightTargetId,
+                                    highlightPulse = settingsHighlightPulse,
+                                    onHighlightFinished = onSettingsHighlightFinished
                                 )
                             }
                         },
@@ -1212,6 +1234,9 @@ internal fun SettingsScreen(
                     homeTopAppBarState = navigation.homeTopAppBarState,
                     homeTitle = settingsHomeTitle,
                     homeContent = settingsHomeContent,
+                    showHomeTitleBar = otherState.homeCards.showHomeTitleBar,
+                    homeCompactTitle = settingsHomeCompactTitle,
+                    homeCompactActions = settingsHomeActions,
                     detailContent = settingsDetailContent,
                     detailListStates = navigation.detailListStates,
                     detailTopAppBarStates = navigation.detailTopAppBarStates,

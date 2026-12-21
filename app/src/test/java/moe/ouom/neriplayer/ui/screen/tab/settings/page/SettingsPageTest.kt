@@ -198,6 +198,20 @@ class SettingsPageTest {
     }
 
     @Test
+    fun titleBarSettingOpensThemePage() {
+        val titleBar = AutoSettingsMetadata.settings.first {
+            it.keyName == "home_title_bar_visible"
+        }
+
+        assertEquals(SettingsPage.Theme, titleBar.settingsPage())
+        assertEquals("setting:home_title_bar_visible", titleBar.searchTargetId())
+        assertEquals(
+            6,
+            settingsSearchScrollAnchor(SettingsPage.Theme, titleBar.searchTargetId()).itemIndex
+        )
+    }
+
+    @Test
     fun dynamicIslandLyricsSettingOpensExternalLyricsPage() {
         val dynamicIslandLyrics = AutoSettingsMetadata.settings.first {
             it.keyName == "dynamic_island_lyrics_enabled"
@@ -666,7 +680,9 @@ class SettingsPageTest {
         assertTrue(domestic.any { it.id == "setting:home_card_bilibili" })
         assertTrue(domestic.any { it.id == "setting:home_trending_order" })
         assertTrue(domestic.none { it.id.startsWith("manual:international_home_") })
-        assertTrue(international.none { it.id.startsWith("setting:home_") })
+        val sharedHeaderToggles = setOf("setting:home_greeting_visible", "setting:home_title_bar_visible")
+        assertTrue(international.none { it.id.startsWith("setting:home_") && it.id !in sharedHeaderToggles })
+        assertTrue(international.single { it.id == "setting:home_title_bar_visible" }.page == SettingsPage.Theme)
         val order = international.single { it.id == "manual:international_home_order" }
         assertEquals("manual:international_home_spotlight", order.targetId)
         assertEquals(2, settingsSearchScrollAnchor(order.page, order.targetId).itemIndex)

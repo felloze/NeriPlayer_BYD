@@ -2,8 +2,6 @@ package moe.ouom.neriplayer.activity
 
 import android.content.pm.ActivityInfo
 import android.content.res.Configuration
-import moe.ouom.neriplayer.util.platform.PHONE_SMALLEST_SCREEN_WIDTH_DP
-import moe.ouom.neriplayer.util.platform.isCarUiMode
 import moe.ouom.neriplayer.util.platform.usesPhonePortraitLock
 
 internal data class NowPlayingOrientationState(
@@ -40,7 +38,7 @@ internal fun shouldHideTabletNavigationBar(
     isLandscape: Boolean,
     safeModeActive: Boolean,
     uiMode: Int = Configuration.UI_MODE_TYPE_NORMAL
-): Boolean = smallestScreenWidthDp >= PHONE_SMALLEST_SCREEN_WIDTH_DP &&
-    isLandscape && !safeModeActive &&
-    // 车机的底部 Dock 属于系统导航栏，隐藏导航栏会把 Dock 一起藏掉
-    !isCarUiMode(uiMode)
+): Boolean {
+    // 横屏不再隐藏系统导航栏：避免与小白条显隐状态冲突；车机 Dock 也依赖导航栏保持可见
+    return false
+}

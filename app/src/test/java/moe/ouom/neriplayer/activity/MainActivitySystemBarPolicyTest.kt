@@ -8,9 +8,9 @@ import org.junit.Test
 class MainActivitySystemBarPolicyTest {
 
     @Test
-    fun `normal landscape tablets hide only the navigation bar`() {
-        assertTrue(shouldHideTabletNavigationBar(600, isLandscape = true, safeModeActive = false))
-        assertTrue(shouldHideTabletNavigationBar(800, isLandscape = true, safeModeActive = false))
+    fun `normal landscape tablets keep the navigation bar visible`() {
+        assertFalse(shouldHideTabletNavigationBar(600, isLandscape = true, safeModeActive = false))
+        assertFalse(shouldHideTabletNavigationBar(800, isLandscape = true, safeModeActive = false))
         assertFalse(shouldHideTabletNavigationBar(599, isLandscape = true, safeModeActive = false))
         assertFalse(shouldHideTabletNavigationBar(360, isLandscape = true, safeModeActive = false))
     }

@@ -437,6 +437,7 @@ fun ExploreScreen(
     searchScrollContextKey: String?,
     onSearchScrollContextKeyChange: (String?) -> Unit,
     offlineMode: Boolean = false,
+    showTitleBar: Boolean = true,
     onPlay: (PlaylistSummary) -> Unit,
     onBiliPlaylistClick: (BiliPlaylist) -> Unit = {},
     onBiliUploaderClick: (BiliUploaderSummary) -> Unit = {},
@@ -458,7 +459,7 @@ fun ExploreScreen(
     val context = LocalContext.current
     val composeResources = LocalResources.current
     if (offlineMode) {
-        ExploreOfflineContent(topAppBarState)
+        ExploreOfflineContent(topAppBarState, showTitleBar)
         return
     }
 
@@ -817,7 +818,13 @@ fun ExploreScreen(
     Scaffold(
         modifier = Modifier
             .fillMaxSize()
-            .nestedScroll(scrollBehavior.nestedScrollConnection),
+            .then(
+                if (showTitleBar) {
+                    Modifier.nestedScroll(scrollBehavior.nestedScrollConnection)
+                } else {
+                    Modifier
+                }
+            ),
         containerColor = Color.Transparent,
         // 底部避让由导航宿主和列表留白负责，滚动视口应延伸到系统导航区
         contentWindowInsets = ScaffoldDefaults.contentWindowInsets.only(
@@ -830,11 +837,13 @@ fun ExploreScreen(
             )
         },
         topBar = {
-            NeriLargeTopAppBar(
-                title = { Text(stringResource(AppR.string.nav_explore)) },
-                modifier = Modifier.scrollToTopOnTitleBarTap(scrollExploreToTop),
-                scrollBehavior = scrollBehavior
-            )
+            if (showTitleBar) {
+                NeriLargeTopAppBar(
+                    title = { Text(stringResource(AppR.string.nav_explore)) },
+                    modifier = Modifier.scrollToTopOnTitleBarTap(scrollExploreToTop),
+                    scrollBehavior = scrollBehavior
+                )
+            }
         }
     ) { innerPadding ->
         Column(
@@ -1474,7 +1483,7 @@ private fun ExploreMaterialSourceSwitcher(
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun ExploreOfflineContent(topAppBarState: TopAppBarState) {
+private fun ExploreOfflineContent(topAppBarState: TopAppBarState, showTitleBar: Boolean = true) {
     val miniPlayerHeight = LocalMiniPlayerHeight.current
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior(
         state = topAppBarState,
@@ -1492,16 +1501,24 @@ private fun ExploreOfflineContent(topAppBarState: TopAppBarState) {
     Scaffold(
         modifier = Modifier
             .fillMaxSize()
-            .nestedScroll(scrollBehavior.nestedScrollConnection),
+            .then(
+                if (showTitleBar) {
+                    Modifier.nestedScroll(scrollBehavior.nestedScrollConnection)
+                } else {
+                    Modifier
+                }
+            ),
         containerColor = Color.Transparent,
         contentWindowInsets = ScaffoldDefaults.contentWindowInsets.only(
             WindowInsetsSides.Top + WindowInsetsSides.Horizontal
         ),
         topBar = {
-            NeriLargeTopAppBar(
-                title = { Text(stringResource(AppR.string.nav_explore)) },
-                scrollBehavior = scrollBehavior
-            )
+            if (showTitleBar) {
+                NeriLargeTopAppBar(
+                    title = { Text(stringResource(AppR.string.nav_explore)) },
+                    scrollBehavior = scrollBehavior
+                )
+            }
         }
     ) { innerPadding ->
         Box(
