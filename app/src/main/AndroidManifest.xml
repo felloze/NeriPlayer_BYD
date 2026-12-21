@@ -39,6 +39,10 @@
 
     <queries>
         <package android:name="com.byd.autovoice" />
+        <intent>
+            <action android:name="android.intent.action.VIEW" />
+            <data android:scheme="content" android:mimeType="application/vnd.android.package-archive" />
+        </intent>
     </queries>
 
     <application
@@ -413,7 +417,7 @@
                 android:resource="@xml/widget_playback_transparent_4x1_info" />
         </receiver>
 
-        <!-- FileProvider for sharing downloaded music files -->
+        <!-- 只向接收方临时授权选中的文件 -->
         <provider
             android:name="androidx.core.content.FileProvider"
             android:authorities="${applicationId}.fileprovider"

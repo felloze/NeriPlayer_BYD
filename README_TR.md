@@ -8,6 +8,8 @@
 
 <p><strong>🖥️ PC sürümünü mü arıyorsunuz? <a href="https://github.com/cwuom/NeriPlayer-Desktop">NeriPlayer Desktop deposunu ziyaret edin →</a></strong></p>
 
+<p><strong>🔬 Araştırmacılar: teknik belgeler İngilizce ve Çincedir. <a href="docs/research/README_EN.md">İngilizce belgeler</a> · <a href="README_EN.md#for-researchers">okuma sırası ve atıf →</a></strong></p>
+
 <p>
   <a href="https://github.com/cwuom/NeriPlayer/releases">
     <img alt="Downloads" src="https://img.shields.io/github/downloads/cwuom/NeriPlayer/total?style=social" />
@@ -149,6 +151,7 @@ Protokol ve istemci davranışı için [API sözleşmesine](docs/music-server-ap
 ### 🎤 Şarkı Sözleri
 
 - **Satır ve kelime düzeyi**: Vurgulama, çeviri, transliterasyon, zaman kaydırma (offset), dokunarak atlama ve tam ekran şarkı sözleri ile LRC / YRC / TTML desteği.
+- **Otomatik kelime zamanlaması**: Yalnızca satır zamanı olan veya hiç zaman bilgisi bulunmayan Çince (Kantonca dahil), İngilizce ve Japonca sözlerde uygulama şarkıyı cihaz üzerinde dinleyip her kelimenin söylendiği anı ekleyebilir. Varsayılan olarak kapalıdır. İlk açılışta [GitHub Releases](https://github.com/cwuom/NeriPlayer/releases/tag/lyric-alignment-v3) üzerinden yaklaşık 9 MB model, karaoke kurulu değilse ayrıca yaklaşık 4 MB çalışma zamanı indirilir; bu dosyalar kaydedilip cihazdan içe de aktarılabilir. Sonrasında çevrimdışı çalışır ve hiçbir ses yüklenmez.
 - **CC altyazı sözleri**: Bilibili şarkıları, parça seçimi ve otomatik oluşturulan yedek ile videonun CC altyazılarını kullanabilir.
 - **Kaynaklar ve düzenleme**: Otomatik kaynak tercihi (NetEase Cloud Music / Kugou / QQ Music / LRCLIB / AMLL), ayrıca manuel eşleştirme ve düzenleme.
 - **Harici çıktı**: Yüzen şarkı sözleri, durum çubuğu sözleri, SuperLyric, Lyricon, Bluetooth sözleri ve araç ekranı.
@@ -180,7 +183,7 @@ Protokol ve istemci davranışı için [API sözleşmesine](docs/music-server-ap
 
 - **GitHub / WebDAV senkronizasyonu**: Çalma listeleri, favoriler, son çalınanlar, silme kayıtları ve oynatma istatistikleri kendi sahip olduğunuz uzak sunucularda saklanır.
 - **Oynatma istatistikleri**: Parça, sanatçı ve albüm sıralamalarını, dinleme günlerini ve hafta içi gün ve saate göre dinlemeleri keşfedin. Güne, haftaya, aya, yıla veya özel bir tarih aralığına göre göz atın. Senkronizasyon etkinken kaydedilen saatlik toplamlar cihazlar arasında kullanılabilir. Her dinleme aralığının kesin başlangıç ve bitiş zamanları yalnızca onu kaydeden cihazda kalır.
-- **Müzik ruh halleri**: Çaldığınız şarkıların ruh halleri algılanıp kaydedilir; bir şarkının birden fazla ruh hali olabilir. Oynatma istatistikleri ruh hallerini, türleri ve etiketleri dinleme süresine göre özetler.
+- **Müzik ruh halleri** bir şarkıda birden fazla olabilir. Cihazdaki analiz, sesin yanı sıra Çince, Japonca, İngilizce ve Korece şarkı sözlerindeki yaygın ifadeleri de değerlendirir. Şarkı sözleri yoksa başlık yalnızca yardımcı bir ipucu sağlar. Oynatma istatistikleri ruh hallerini, türleri ve etiketleri dinleme süresine göre özetler.
 - **Trafik istatistikleri**: Wi-Fi, mobil ve dolaşım olarak ayrılır.
 - **Yedekleme ve geri yükleme**: Çalma listesi JSON içe ve dışa aktarma.
 - **Yapılandırma dışa aktarma**: Varsayılan olarak oturum açma durumunu hariç tutar; isteğe bağlı olarak kimlik doğrulama dahil edilerek şifrelenebilir.
@@ -363,7 +366,7 @@ NeriPlayer, meta verileri **kendi** GitHub deponuza veya bir WebDAV uzak dosyas�
 3. Belirteci doğrulayın, ardından varsayılan gizli depoyu oluşturun veya mevcut bir depoyu bağlayın.
 4. Otomatik senkronizasyonu etkinleştirin veya **Sync now** (Şimdi senkronize et) seçeneğine dokunun.
 
-Yeni kurulumlar doğrudan V4 kullanır. Bir yükseltme iletişim kutusu görünürse, önce senkronizasyona katılan her cihazı güncelleyin, ardından adresi taşımak için onaylayın ve hemen senkronize edin.
+Yeni kurulumlar doğrudan V5 kullanır. Güncellemeden sonra bir iletişim kutusu tüm cihazların güncellendiğini onaylamanızı ister ve onaylayana kadar senkronizasyon duraklatılır. Önce senkronizasyona katılan her cihazı güncelleyin, ardından adresi taşımak için onaylayın ve hemen senkronize edin.
 
 ### Davranış
 
@@ -371,7 +374,7 @@ Yeni kurulumlar doğrudan V4 kullanır. Bir yükseltme iletişim kutusu görün�
 - ⚠️ **Aktarım**: Düz HTTP adresleri bir şifresiz metin (cleartext) uyarısı gösterir.
 - 🔄 **Zamanlama**: Bir değişiklik 5 saniye sonra senkronize edilir, ayrıca saatlik periyodik senkronizasyon yapılır.
 - 🔀 **Birleştirme**: Çalma listeleri, geçmiş, istatistikler ve silme kayıtları üç yönlü birleştirme (three-way merge) kullanır. Bu, gerçek zamanlı itme değil, arka planda iki yönlü senkronizasyondur.
-- 📦 **Uzak biçim**: V4, ZSTD parçalarını artımlı olarak yükler.
+- 📦 **Uzak biçim**: V5, ZSTD parçalarını artımlı olarak yükler ve her şarkı sözünü bir kez saklar.
 - 🧷 **Yazma koruması**: Güçlü ETag koşullu yazmaları tercih edilir; Nutstore ve benzeri hizmetler bunun yerine bildirim parmak izlerini kontrol eder.
 - 🔓 **Şifreleme**: Uzak dosyalar uçtan uca şifrelenmez.
 
@@ -421,6 +424,8 @@ Yayınlanan çalışmalar [Releases](https://github.com/cwuom/NeriPlayer/release
 
 - 32-bit yüksek çözünürlüklü çıktı; ses yüksekliği dengelemeyi, kanal dengesini, ses görselleştirmeyi ve uygulama içi oynatma hızını atlar. Bu özelliklere ihtiyacınız olduğunda kapatın.
 - Karaoke, arm64 işlemci ve yaklaşık 3 GB veya daha fazla bellek gerektirir. 44,1 / 48 / 88,2 / 96 / 176,4 / 192 kHz mono ve stereo sesi destekler, diğer biçimlerde özgün kayıt çalınır. Altyapıda bir miktar vokal kalabilir; sonuç şarkıdan şarkıya değişir.
+- LSE desteği olmayan eski ARM64 cihazlarda güncellemeden sonra karaoke veya otomatik kelime zamanlaması bölümünde İndir'e bir kez dokunarak ortak [uyumlu çalışma zamanını](https://github.com/cwuom/NeriPlayer/releases/download/vocal-separation-v3/nvs-runtime-executorch-1.5.1-arm64-v8a-baseline.zip) (yaklaşık 2,8 MB) indirin. Aynı sürümdeki yüklü modeller korunur. Çevrimdışı içe aktarırken bu ZIP dosyasını karaoke dosyalarıyla veya şarkı sözlerinin çevrimdışı paketiyle birlikte seçin.
+- Otomatik kelime zamanlaması 64 bit işlemci gerektirir. Yalnızca 15 dakikaya kadar olan şarkılar işlenir. Tamamen önbelleğe alınmamış çevrimiçi şarkılar en düşük kalitede bir kez daha yüklenir ve dinlendikten sonra silinir. Tarifeli ağlarda bu yapılmaz ve şarkının önce tamamen önbelleğe alınması gerekir; aynısı müzik sunucularındaki şarkılar ve birlikte dinleme odasından aktarılan sesler için de geçerlidir. Kantonca sözler Mandarin okunuşuyla eşleştirildiği için doğruluk daha düşüktür. Eşleşmeyen satırlar satır düzeyinde kalır.
 - DLNA / UPnP yayını, telefonun ve oynatıcının aynı yerel ağda (LAN) olmasını gerektirir; yayın sırasında kod çözme uzak oynatıcıda gerçekleştiğinden yerel DSP efektleri, karaoke ve oynatma hızı atlanır.
 
 ### Bluetooth araç
@@ -500,9 +505,10 @@ NeriPlayer aşağıdaki açık kaynaklı projeleri kullanır veya referans alır
 - [FFmpeg](https://github.com/FFmpeg/FFmpeg): Media3 uzantısı üzerinden FLAC ve ALAC için öncelikli kod çözücü
 - [libusb](https://github.com/libusb/libusb): USB özel çıkışı için cihaz erişimi
 - [TagLib](https://github.com/taglib/taglib) ve [Kyant0/taglib](https://github.com/Kyant0/taglib): ses etiketlerini ve kapak resimlerini okuyup yazar; ikincisi Android sarmalayıcısıdır
-- [ExecuTorch](https://github.com/pytorch/executorch): karaoke vokal ayırma modelini cihaz üzerinde çalıştırır
+- [ExecuTorch](https://github.com/pytorch/executorch): karaoke vokal ayırma ve söz hizalama modellerini cihaz üzerinde çalıştırır
 - Standart model, [Free Music Archive](https://github.com/mdeff/fma) müzikleri ve [Mel-Band RoFormer Duality](https://huggingface.co/Aname-Tommy/Mel-Band-Roformer_Duality) ile üretilen vokal hedefleri kullanılarak eğitildi.
 - Ultra modeli [musetric/mel-band-roformer-duality-student](https://huggingface.co/musetric/mel-band-roformer-duality-student) temel alınarak hazırlandı. Ayrıntılar için [model notlarına](https://github.com/cwuom/NeriPlayer/releases/tag/vocal-separation-v2) bakın.
+- Söz hizalama modelleri [GTSinger](https://github.com/AaronZ345/GTSinger), [M4Singer](https://github.com/M4Singer/M4Singer), Free Music Archive müzikleri ve RWC, CSD, Common Voice Kantonca gibi diğer verilerle eğitildi; gerçek şarkıların eğitim hedefleri [ZIPA](https://github.com/lingjzhu/zipa) ile üretildi. Tüm kaynaklar [NOTICE](https://github.com/cwuom/NeriPlayer/releases/download/lyric-alignment-v3/nla-NOTICE.txt) dosyasında listelenir. Ağırlıklar CC BY-NC-SA 4.0 lisanslıdır ve ticari amaçla kullanılamaz.
 
 ### Ağ, Birlikte Dinle ve senkronizasyon
 

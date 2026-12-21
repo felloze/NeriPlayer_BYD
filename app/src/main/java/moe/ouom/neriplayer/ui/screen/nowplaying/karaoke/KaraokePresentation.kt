@@ -76,6 +76,7 @@ internal fun karaokeInstallFailureText(failure: KaraokeInstallFailure): Int = wh
     KaraokeInstallFailure.APP_TOO_OLD -> CoreCommonR.string.karaoke_install_failed_app_too_old
     KaraokeInstallFailure.STORAGE -> CoreCommonR.string.karaoke_install_failed_storage
     KaraokeInstallFailure.UNRECOGNIZED_FILE -> CoreCommonR.string.karaoke_install_failed_unrecognized
+    KaraokeInstallFailure.INCOMPLETE_FILES -> CoreCommonR.string.karaoke_install_failed_incomplete
 }
 
 /** 选错导入文件时按钮仍然是“下载”，写成“重试”会让人以为是重新导入 */
@@ -113,6 +114,7 @@ internal fun karaokeComputeNote(state: KaraokeUiState): Int {
     val compute = state.settings.compute
     val npu = state.npu
     return when {
+        compute == KaraokeCompute.CPU && npu.active -> CoreCommonR.string.karaoke_compute_cpu_missing
         compute == KaraokeCompute.CPU -> CoreCommonR.string.karaoke_compute_cpu_desc
         npu.issue == KaraokeNpuIssue.FAILED -> CoreCommonR.string.karaoke_compute_npu_failed
         npu.issue == KaraokeNpuIssue.LOW_MEMORY -> CoreCommonR.string.karaoke_compute_npu_memory
@@ -129,8 +131,32 @@ private fun KaraokeNpuState.waitsForDownload(): Boolean = offered && install != 
 internal fun karaokeNpuIssueShown(state: KaraokeUiState): Boolean =
     state.settings.compute != KaraokeCompute.CPU && state.npu.issue != null
 
+/**
+ * 没有可用模型时给不给重试 NPU
+ * 选了 CPU 而本机只有 NPU 版时用的也是 NPU，它出错后同样要能重试，否则只能先去下载 CPU 版
+ */
+internal fun karaokeSetupOffersNpuRetry(state: KaraokeUiState): Boolean =
+    karaokeNpuIssueShown(state) || (state.npu.issue != null && state.models.any { it.installed })
+
+/**
+ * 还没有可用模型时能不能选处理器：默认只下载 NPU 版，它装不上时要能改为下载 CPU 版
+ * NPU 已经出过错时下载的就是 CPU 版，只需要重试按钮
+ */
+internal fun karaokeSetupOffersCompute(state: KaraokeUiState): Boolean =
+    state.npu.offered && state.npu.issue == null && !state.install.busy
+
+/** 选中的模型还没装时，“模型”里的下载按钮下载的就是 NPU 版，这里不再放第二个 */
 internal fun karaokeOffersNpuDownload(state: KaraokeUiState): Boolean =
-    state.settings.compute != KaraokeCompute.CPU && state.npu.offered && state.npu.install != KaraokeInstallState.Installed
+    state.settings.compute != KaraokeCompute.CPU && state.npu.offered &&
+        state.install == KaraokeInstallState.Installed && state.npu.install != KaraokeInstallState.Installed
+
+/** 还没有可用模型时的说明 */
+@StringRes
+internal fun karaokeSetupText(state: KaraokeUiState): Int = when {
+    state.advice?.supported == false -> CoreCommonR.string.karaoke_blocked_device
+    karaokeSetupOffersNpuRetry(state) -> CoreCommonR.string.karaoke_setup_npu_failed
+    else -> CoreCommonR.string.karaoke_setup_description
+}
 
 @StringRes
 internal fun karaokePresetLabel(preset: KaraokeMixPreset): Int = when (preset) {

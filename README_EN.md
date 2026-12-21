@@ -8,6 +8,8 @@
 
 <p><strong>🖥️ Looking for the PC version? <a href="https://github.com/cwuom/NeriPlayer-Desktop">Visit the NeriPlayer Desktop repository →</a></strong></p>
 
+<p><strong>🔬 Researchers: <a href="#for-researchers">technical documents, reading order and how to cite →</a></strong></p>
+
 <p>
   <a href="https://github.com/cwuom/NeriPlayer/releases">
     <img alt="Downloads" src="https://img.shields.io/github/downloads/cwuom/NeriPlayer/total?style=social" />
@@ -59,12 +61,53 @@ user-owned data.
 >
 > This project and its maintainer do not accept any sponsorship, donation, or commercial funding.
 
+## For Researchers
+
+The research-relevant parts of NeriPlayer are described in separate technical documents in English and Chinese, licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Each covers the method, the origin of its parameters, results, failed attempts and limitations, and states the source of every number together with the code and model versions. Start with the [index](./docs/research/README_EN.md), which explains how numbers are classified, the timeline of each feature, the use of AI tools and how to cite.
+
+| Document | Content |
+| :--- | :--- |
+| [On-device word-level lyric alignment](./docs/research/lyrics-alignment_EN.md) | Word-level alignment of known lyrics to audio in Mandarin, Cantonese, Japanese and English; two acoustic models of 1.84 M parameters operate on the original mix, followed by whole-song dynamic programming and per-line confidence decisions. Training and evaluation code is public, see [Zenodo](https://doi.org/10.5281/zenodo.25461416) |
+| [On-device real-time vocal separation](./docs/research/vocal-separation_EN.md) | The two separation models of karaoke mode, streaming scheduling, CPU and NPU inference and measured energy |
+| [Music emotion and high points](./docs/research/music-emotion-recognition_EN.md) | Mood estimation and high-point detection from acoustic features and lyrics |
+| [Audio DSP](./docs/research/audio-dsp_EN.md) | The native effects engine (equalisation, compression, limiting, reverb and more) and per-track loudness normalisation |
+| [USB exclusive output](./docs/research/usb-exclusive-output_EN.md) | A user-space USB Audio Class 1/2 driver, asynchronous feedback and resampling |
+| [Synchronized playback](./docs/research/synchronized-playback_EN.md) | Clock synchronisation and start alignment for online Listen Together and LAN playback |
+| [Data sync](./docs/research/data-sync_EN.md) | Archive-based sync over GitHub / WebDAV and conflict handling |
+| [Benchmark summary](./docs/benchmarks/README_EN.md) | The main measurements of all documents and their test environments |
+| [Resource origins and licence scope](./docs/research/resources-and-licensing_EN.md) | Licences of code, model weights, training data, icons and documents |
+
+Readers interested in the models may start with lyric alignment and vocal separation; readers interested in audio and systems work may start with USB exclusive output and audio DSP.
+
+**How to cite**: cite the project with [`CITATION.cff`](./CITATION.cff) in the repository root ("Cite this repository" on GitHub generates APA and BibTeX). For the lyric alignment method or models, also cite the code archive: cwuom, *Neri Lyric Alignment*, version 3.0.0, Zenodo, 2026, [doi:10.5281/zenodo.25461416](https://doi.org/10.5281/zenodo.25461416). When citing specific numbers, give the document name and the commit.
+
+```bibtex
+@software{neri_lyric_alignment_2026,
+  author    = {cwuom},
+  title     = {Neri Lyric Alignment: On-Device Word-Level Lyrics-to-Audio Alignment for Mandarin, Cantonese, Japanese and English},
+  version   = {3.0.0},
+  year      = {2026},
+  publisher = {Zenodo},
+  doi       = {10.5281/zenodo.25461416},
+  url       = {https://doi.org/10.5281/zenodo.25461416}
+}
+
+@software{neriplayer_2026,
+  author  = {cwuom and {NeriPlayer contributors}},
+  title   = {NeriPlayer: a native Android audio player with on-device music analysis},
+  version = {3a1efb048.12210310},
+  year    = {2026},
+  url     = {https://github.com/cwuom/NeriPlayer}
+}
+```
+
 ---
 
 ## Start here
 
 | Quick Links | Description |
 | :--- | :--- |
+| [For Researchers](#for-researchers) | Technical documents for researchers, reading order and citation |
 | [Getting Started](#getting-started) | Download APKs, grab CI builds, or build from source |
 | [Key Features](#key-features) | Playback, audio effects, lyrics, and local management |
 | [Platform Status](#platform-status) | What each platform supports |
@@ -150,6 +193,7 @@ See the [API contract](docs/music-server-api.md) for protocol and client behavio
 ### 🎤 Lyrics
 
 - **Line and word level**: LRC / YRC / TTML with highlighting, translation, transliteration, offset, tap-to-seek, and full-screen lyrics.
+- **Generated word timing**: for Chinese (including Cantonese), English, and Japanese lyrics that only have line times, or no times at all, the app can listen to the song on the device and fill in when each word is sung. Off by default. Turning it on the first time downloads models of about 9 MB from [GitHub Releases](https://github.com/cwuom/NeriPlayer/releases/tag/lyric-alignment-v3), plus a runtime of about 4 MB if karaoke is not installed; you can also save these files and import them from the device. After that it works offline, and no audio is uploaded.
 - **CC subtitle lyrics**: Bilibili songs can use the video's CC subtitles, with track selection and an auto-generated fallback.
 - **Sources and editing**: automatic source preference (NetEase Cloud Music / Kugou / QQ Music / LRCLIB / AMLL), plus manual matching and editing.
 - **External output**: floating lyrics, status-bar lyrics, SuperLyric, Lyricon, Bluetooth lyrics, and car display.
@@ -182,7 +226,7 @@ See the [API contract](docs/music-server-api.md) for protocol and client behavio
 - In Settings → Third-party Sign-in → Cross-platform sync → NetEase favorites sync, choose where the player saves NetEase favorites. Two-way sync merges existing favorites first, then syncs additions and removals. It refreshes when you return to the app, and you can also sync manually from the same setting.
 - **GitHub / WebDAV sync**: playlists, favorites, recent plays, deletion records, and playback stats, stored on remotes you own.
 - **Playback stats**: explore track, artist, and album rankings, listening days, and listening by weekday and hour. Browse by day, week, month, year, or a custom date range. With sync enabled, recorded hourly totals are available across devices. Each listening interval's exact start and end times stay on the device that recorded it.
-- **Music moods**: moods are recognised and saved for the songs you play, and a song can have several. Playback stats summarise moods, genres, and tags by listening time; select a mood to see its songs.
+- **Music moods** lets you explore the different moods in each song. On-device analysis combines audio with common expressions in Chinese, Japanese, English and Korean lyrics. When lyrics are missing, the title provides a weak clue. Playback stats summarise moods, genres and tags by listening time. Select a mood to see its songs.
 - **Traffic stats**: split into Wi-Fi, mobile, and roaming.
 - **Backup and restore**: playlist JSON import and export.
 - **Configuration export**: excludes login state by default; optionally encrypted with auth included.
@@ -211,6 +255,7 @@ See the [API contract](docs/music-server-api.md) for protocol and client behavio
 - **Safe mode**: after a JVM / Native crash or system ANR, enter safe mode to export logs.
 - **Developer mode**: tap the version number 7 times to enable debug probes and the log viewer.
 - **In-app updates**: check manually anytime in Settings → About → App updates and choose the Release, Nightly, or CI channel. Automatic checks are off by default; turn them on during setup or on that page. They apply to Release only. Delta packages are preferred, every package is verified with SHA-256 before installing, and a failed patch falls back to the full APK.
+  If installation stops, tap **Retry** to try opening the verified APK in the system installer. If that fails, open the release page and download the APK for your device’s architecture.
 
 ---
 
@@ -370,7 +415,7 @@ NeriPlayer can sync metadata to **your own** GitHub repository or a WebDAV remot
 3. Validate the token, then create the default private repository or attach an existing one.
 4. Enable automatic sync, or tap Sync now.
 
-New installs use V4 directly. If an upgrade dialog appears, update every device that participates in sync first, then confirm and sync immediately to migrate the address.
+New installs use V5 directly. After an update, a dialog asks you to confirm that every device is updated, and syncing stays paused until you do. Update every device that participates in sync first, then confirm and sync immediately to migrate the address.
 
 ### Behavior
 
@@ -378,7 +423,7 @@ New installs use V4 directly. If an upgrade dialog appears, update every device 
 - ⚠️ **Transport**: plain-HTTP addresses show a cleartext warning.
 - 🔄 **Scheduling**: a change syncs after 5 seconds, plus an hourly periodic sync.
 - 🔀 **Merging**: playlists, history, stats, and deletion records use a three-way merge. This is background two-way sync, not real-time push.
-- 📦 **Remote format**: V4 uploads ZSTD chunks incrementally.
+- 📦 **Remote format**: V5 uploads ZSTD chunks incrementally and stores each lyric once.
 - 🧷 **Write protection**: strong-ETag conditional writes are preferred; Nutstore and similar services check manifest fingerprints instead.
 - 🔓 **Encryption**: remote files are not end-to-end encrypted.
 
@@ -428,6 +473,8 @@ Shipped work is tracked in [Releases](https://github.com/cwuom/NeriPlayer/releas
 
 - 32-bit high-resolution output bypasses loudness leveling, channel balance, audio visualization, and in-app playback speed. Turn it off when you need those features.
 - Karaoke needs an arm64 processor and about 3 GB of memory or more. It supports mono and stereo audio at 44.1, 48, 88.2, 96, 176.4, and 192 kHz, and plays the original for anything else. Some vocals can remain in the accompaniment, and results vary between songs.
+- On older ARM64 devices without LSE, tap Download once in karaoke or generated word timing after upgrading to get the shared [compatible runtime](https://github.com/cwuom/NeriPlayer/releases/download/vocal-separation-v3/nvs-runtime-executorch-1.5.1-arm64-v8a-baseline.zip) (about 2.8 MB). Installed models of the same version are reused. For offline import, select this ZIP alongside the karaoke files or the lyric timing offline pack.
+- Generated word timing needs a 64-bit processor, and only songs up to 15 minutes are processed. Online songs that are not fully cached are loaded once more in the lowest quality, which is deleted after listening. On a metered network this is skipped and the song has to be fully cached first; the same goes for songs from music servers and audio relayed by a listen-together room. Cantonese lyrics are matched by their Mandarin reading, so they are less accurate. Lines that cannot be matched stay line-synced.
 - DLNA / UPnP casting requires the phone and renderer on the same LAN; while casting, decoding happens on the remote renderer so local DSP effects, karaoke, and playback speed are bypassed.
 
 ### Bluetooth car
@@ -511,9 +558,10 @@ NeriPlayer builds on or learns from the open-source projects below. Thanks to th
 - [FFmpeg](https://github.com/FFmpeg/FFmpeg): preferred decoder for FLAC and ALAC, through the Media3 extension
 - [libusb](https://github.com/libusb/libusb): device access for USB exclusive output
 - [TagLib](https://github.com/taglib/taglib) and [Kyant0/taglib](https://github.com/Kyant0/taglib): read and write audio tags and cover art; the latter is the Android wrapper
-- [ExecuTorch](https://github.com/pytorch/executorch): runs the karaoke vocal separation model on the device
+- [ExecuTorch](https://github.com/pytorch/executorch): runs the karaoke vocal separation and lyric alignment models on the device
 - The Standard model used music from [Free Music Archive](https://github.com/mdeff/fma) and vocal targets generated by [Mel-Band RoFormer Duality](https://huggingface.co/Aname-Tommy/Mel-Band-Roformer_Duality).
 - The Ultra model is based on [musetric/mel-band-roformer-duality-student](https://huggingface.co/musetric/mel-band-roformer-duality-student). See the [model notes](https://github.com/cwuom/NeriPlayer/releases/tag/vocal-separation-v2).
+- The lyric alignment models were trained on [GTSinger](https://github.com/AaronZ345/GTSinger), [M4Singer](https://github.com/M4Singer/M4Singer), music from Free Music Archive, and other data such as RWC, CSD, and Common Voice Cantonese, with training targets for real songs generated by [ZIPA](https://github.com/lingjzhu/zipa). Every source is listed in the [NOTICE](https://github.com/cwuom/NeriPlayer/releases/download/lyric-alignment-v3/nla-NOTICE.txt). The weights are licensed under CC BY-NC-SA 4.0 and may not be used commercially.
 
 ### Networking, Listen Together, and sync
 
