@@ -78,13 +78,6 @@ internal fun appNavigationRailItemSpacing(isCar: Boolean): Dp =
 internal fun appNavigationRailIconSize(isCar: Boolean): Dp =
     if (isCar) CarAppNavigationRailIconSize else AppNavigationRailIconSize
 
-internal fun appNavigationRailSafeSides(isCar: Boolean): WindowInsetsSides =
-    if (isCar) {
-        WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom
-    } else {
-        WindowInsetsSides.Horizontal
-    }
-
 internal fun appNavigationRailLabelStyle(
     isCar: Boolean,
     clean: Boolean,
@@ -115,11 +108,10 @@ internal fun resolveAppNavigationLayoutInsets(
     useNavigationRail: Boolean,
     baseBlurRequested: Boolean,
     bottomBarInset: Dp,
-    reservedMiniPlayerHeight: Dp,
-    railMiniPlayerBottomInset: Dp = 0.dp
+    reservedMiniPlayerHeight: Dp
 ): BottomBarLayoutInsets = if (useNavigationRail) {
     // 侧栏宿主已经消费系统底部安全区，页面只需要给迷你播放器留位置
-    BottomBarLayoutInsets(0.dp, reservedMiniPlayerHeight, railMiniPlayerBottomInset)
+    BottomBarLayoutInsets(0.dp, reservedMiniPlayerHeight, 0.dp)
 } else {
     resolveBottomBarLayoutInsets(baseBlurRequested, bottomBarInset, reservedMiniPlayerHeight)
 }
@@ -138,7 +130,7 @@ internal fun AppAdaptiveNavigationContent(
     val railWidth = appNavigationRailWidth(isCar)
     val safeModifier = if (useNavigationRail) {
         modifier.windowInsetsPadding(
-            WindowInsets.safeDrawing.only(appNavigationRailSafeSides(isCar))
+            WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom)
         )
     } else modifier
     Row(safeModifier) {
