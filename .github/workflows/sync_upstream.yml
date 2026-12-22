@@ -69,7 +69,8 @@ jobs:
       - name: Report merge conflict
         if: steps.merge.outputs.result == 'conflict'
         env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          # 可选配置 SYNC_PAT Secret（需 issues: write）；未配置时回退到 GITHUB_TOKEN
+          GH_TOKEN: ${{ secrets.SYNC_PAT || secrets.GITHUB_TOKEN }}
         run: |
           set -euo pipefail
           run_url="${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}"
@@ -89,11 +90,12 @@ jobs:
           EOF
           )"
 
-          existing="$(gh issue list --state open --search '上游自动同步失败 in:title' --json number --jq '.[0].number // empty')"
+          existing="$(gh issue list --repo "${GITHUB_REPOSITORY}" --state open --search '上游自动同步失败 in:title' --json number --jq '.[0].number // empty')"
           if [ -n "${existing}" ]; then
-            gh issue comment "${existing}" --body "${body}"
+            gh issue comment "${existing}" --repo "${GITHUB_REPOSITORY}" --body "${body}"
           else
             gh issue create \
+              --repo "${GITHUB_REPOSITORY}" \
               --title "上游自动同步失败，需要手动处理冲突" \
               --body "${body}"
           fi
