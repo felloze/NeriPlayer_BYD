@@ -16,14 +16,18 @@ import moe.ouom.neriplayer.core.di.AppContainer
 import moe.ouom.neriplayer.core.player.PlayerManager
 import moe.ouom.neriplayer.core.roaming.NeteaseRoaming
 import moe.ouom.neriplayer.core.startup.player.PlayerPreloadedInitializer
+import moe.ouom.neriplayer.data.local.playlist.system.FavoritesPlaylist
+import moe.ouom.neriplayer.data.local.playlist.system.LocalFilesPlaylist
 import moe.ouom.neriplayer.data.model.NeteaseArtistSummary
 import moe.ouom.neriplayer.data.model.SongItem
 import moe.ouom.neriplayer.data.model.music.MusicPlatform
 import moe.ouom.neriplayer.data.model.music.SongSearchInfo
 import moe.ouom.neriplayer.data.model.playback.PlaybackCommandSource
+import moe.ouom.neriplayer.data.model.playlist.LocalPlaylist
 import moe.ouom.neriplayer.platform.netease.recommend.NeteaseRoamingModes
 import moe.ouom.neriplayer.ui.viewmodel.tab.ApiCodeException
 import moe.ouom.neriplayer.ui.viewmodel.tab.ExploreSearchResult
+import moe.ouom.neriplayer.ui.viewmodel.tab.NETEASE_PRIVATE_RADAR_PLAYLIST_ID
 import moe.ouom.neriplayer.ui.viewmodel.tab.NeteaseDailyRecommendLoader
 import moe.ouom.neriplayer.ui.viewmodel.tab.NeteaseExploreSearchType
 import moe.ouom.neriplayer.ui.viewmodel.tab.parseNeteaseHomeSongs
@@ -41,7 +45,12 @@ private const val PLAYER_REPEAT_MODE_ALL = 2
 private const val PLAY_STATUS_PLAYING = 1
 private const val PLAY_STATUS_PAUSED = 2
 
-internal enum class BydVoicePlayTarget { DAILY_RECOMMEND, PRIVATE_ROAMING }
+private const val BYD_VOICE_MAX_PLAYLISTS = 20
+private const val BYD_VOICE_SONGS_PER_PLAYLIST = 100
+private const val BYD_VOICE_QUEUE_LIMIT = 300
+private const val LOCAL_PLAYLISTS_READY_TIMEOUT_MS = 3_000L
+
+internal enum class BydVoicePlayTarget { DAILY_RECOMMEND, PRIVATE_ROAMING, PERSONAL_RADAR }
 
 private val DAILY_RECOMMEND_KEYWORDS = listOf(
     "每日推荐",
@@ -51,8 +60,20 @@ private val DAILY_RECOMMEND_KEYWORDS = listOf(
     "日推",
     "今日推荐",
     "今天的推荐",
+    "个人推荐",
+    "我的推荐",
+    "我的每日推荐",
     "dailysong",
     "dailyrecommend"
+)
+
+private val PERSONAL_RADAR_KEYWORDS = listOf(
+    "私人雷达",
+    "个人雷达",
+    "我的雷达",
+    "privateradar",
+    "personalradar",
+    "radar"
 )
 
 private val PRIVATE_ROAMING_KEYWORDS = listOf(
@@ -76,10 +97,77 @@ internal fun resolveBydVoicePlayTarget(text: String): BydVoicePlayTarget? {
         .replace(Regex("[\\s\\p{Punct}_\\-]+"), "")
     return when {
         PRIVATE_ROAMING_KEYWORDS.any(normalized::contains) -> BydVoicePlayTarget.PRIVATE_ROAMING
+        PERSONAL_RADAR_KEYWORDS.any(normalized::contains) -> BydVoicePlayTarget.PERSONAL_RADAR
         DAILY_RECOMMEND_KEYWORDS.any(normalized::contains) -> BydVoicePlayTarget.DAILY_RECOMMEND
         else -> null
     }
 }
+
+private val FAVORITE_MUSIC_KEYWORDS = listOf(
+    "我喜欢的音乐",
+    "喜欢的音乐",
+    "我的喜欢",
+    "我的收藏",
+    "收藏的音乐",
+    "myliked",
+    "myfavorite",
+    "myfavorites",
+    "favoritesongs",
+    "likedsongs"
+)
+
+internal fun resolveBydVoiceFavoriteIntent(text: String): Boolean {
+    if (text.isBlank()) return false
+    val normalized = normalizeBydVoiceText(text)
+    return FAVORITE_MUSIC_KEYWORDS.any(normalized::contains)
+}
+
+/**
+ * 把“播放我的歌单”“歌单 通勤”等说法归一成具体歌单名；
+ * 泛称（“我的歌单”“歌单”或空串）返回 null，表示合并播放全部用户歌单。
+ */
+internal fun extractBydVoicePlaylistName(text: String): String? {
+    var body = text.trim().trim('"', '“', '”').trim()
+    if (body.isEmpty()) return null
+    repeat(4) {
+        val stripped = body.replace(BYD_VOICE_ARTIST_PREFIX, "").trim()
+        if (stripped == body) return@repeat
+        body = stripped
+    }
+    body = body.replace(BYD_VOICE_ARTIST_POLITE_SUFFIX, "").trim()
+    val leadingWords = listOf(
+        "我的歌单列表",
+        "我的所有歌单",
+        "全部歌单",
+        "所有歌单",
+        "歌单列表",
+        "我的歌单",
+        "歌单",
+        "myplaylists",
+        "myplaylist",
+        "mysonglist",
+        "playlist"
+    )
+    var changed = true
+    while (changed) {
+        changed = false
+        val lower = body.lowercase(Locale.ROOT)
+        for (word in leadingWords) {
+            if (lower.startsWith(word)) {
+                body = body.substring(word.length).trim().trimStart('-', ':', '：', '的').trim()
+                changed = true
+                break
+            }
+        }
+    }
+    if (body.isBlank()) return null
+    val normalized = normalizeBydVoiceText(body)
+    if (normalized in setOf("我的", "歌单", "全部", "所有", "列表", "playlist")) return null
+    return body
+}
+
+private fun normalizeBydVoiceText(text: String): String =
+    text.lowercase(Locale.ROOT).replace(Regex("[\\s\\p{Punct}_\\-]+"), "")
 
 private val BYD_VOICE_ARTIST_PREFIX = Regex(
     "^(?:请|帮我|麻烦|我想|我要|想听|要听|听一下|听听|听|来点|来一首|来首|放一下|播放|放)\\s*"
@@ -208,7 +296,7 @@ internal object BydVoiceController {
 
     private suspend fun handleControl(context: Context, method: String, param: String): String =
         when (method) {
-            "play" -> withPlayer(context, method) { PlayerManager.play() }
+            "play" -> handlePlay(context, method)
             "pause" -> withPlayer(context, method) { PlayerManager.pause() }
             "previous" -> withPlayer(context, method) { PlayerManager.previous() }
             "next" -> withPlayer(context, method) { PlayerManager.next() }
@@ -240,7 +328,8 @@ internal object BydVoiceController {
             "playRecommend" -> handleRecommend(context, method, param)
             "searchMusic" -> handleSearchOperation(context, method, param)
             "playMySongList" -> handleMySongList(context, method, param)
-            "playFavorite", "playLately",
+            "playFavorite" -> handleFavorites(context, method)
+            "playLately",
             "openLately", "openFavorite", "openCollect" ->
                 BydVoiceProtocol.resultJson(method, BydVoiceProtocol.CODE_NOT_SUPPORTED)
             else -> BydVoiceProtocol.resultJson(method, BydVoiceProtocol.CODE_NOT_SUPPORTED)
@@ -322,6 +411,17 @@ internal object BydVoiceController {
         }
     }
 
+    private suspend fun handlePlay(context: Context, method: String): String {
+        val queueEmpty = withContext(Dispatchers.Main.immediate) {
+            ensurePlayerReady(context)
+            !PlayerManager.hasItems()
+        }
+        if (queueEmpty) {
+            return handleDailyRecommend(context, method)
+        }
+        return withPlayer(context, method) { PlayerManager.play() }
+    }
+
     private suspend fun handlePlayRandom(context: Context, method: String, param: String): String {
         resolveBydVoicePlayTarget(param)?.let { target ->
             return playRecommendationTarget(context, method, target)
@@ -329,7 +429,7 @@ internal object BydVoiceController {
         withContext(Dispatchers.Main.immediate) { ensurePlayerReady(context) }
         val queue = PlayerManager.currentQueueFlow.value
         if (queue.isEmpty()) {
-            return BydVoiceProtocol.resultJson(method, BydVoiceProtocol.CODE_NO_DATA)
+            return handleDailyRecommend(context, method)
         }
         return withPlayer(context, method) {
             if (!PlayerManager.shuffleModeFlow.value) {
@@ -355,10 +455,17 @@ internal object BydVoiceController {
         resolveBydVoicePlayTarget(targetText)?.let { target ->
             return playRecommendationTarget(context, method, target)
         }
+        if (resolveBydVoiceFavoriteIntent(targetText)) {
+            return handleFavorites(context, method)
+        }
         resolveBydVoiceArtistQuery(targetText)?.let { artistName ->
             return playArtistByName(context, method, artistName)
         }
-        return BydVoiceProtocol.resultJson(method, BydVoiceProtocol.CODE_NOT_SUPPORTED)
+        val playlistName = extractBydVoicePlaylistName(targetText)
+        if (playlistName == null) {
+            return handleMyPlaylists(context, method)
+        }
+        return handleNamedPlaylist(context, method, playlistName)
     }
 
     private fun extractPlayListName(param: String): String {
@@ -382,6 +489,7 @@ internal object BydVoiceController {
     ): String = when (target) {
         BydVoicePlayTarget.DAILY_RECOMMEND -> handleDailyRecommend(context, method)
         BydVoicePlayTarget.PRIVATE_ROAMING -> handlePrivateRoaming(context, method)
+        BydVoicePlayTarget.PERSONAL_RADAR -> handlePersonalRadar(context, method)
     }
 
     private suspend fun handleDailyRecommend(context: Context, method: String): String {
@@ -457,6 +565,231 @@ internal object BydVoiceController {
         } catch (error: Throwable) {
             NPLogger.w(TAG, "private roaming failed", error)
             BydVoiceProtocol.resultJson(method, BydVoiceProtocol.CODE_EXECUTION_FAILED, error.message)
+        }
+    }
+
+    private suspend fun handlePersonalRadar(context: Context, method: String): String {
+        withContext(Dispatchers.Main.immediate) { ensurePlayerReady(context) }
+        val songs = try {
+            withContext(Dispatchers.IO) {
+                val raw = AppContainer.neteaseClient.getPlaylistDetailCancellable(
+                    playlistId = NETEASE_PRIVATE_RADAR_PLAYLIST_ID,
+                    n = BYD_VOICE_SONGS_PER_PLAYLIST,
+                    s = 0
+                )
+                parseNeteaseHomeSongs(raw, BYD_VOICE_SONGS_PER_PLAYLIST)
+            }
+        } catch (error: CancellationException) {
+            throw error
+        } catch (error: ApiCodeException) {
+            if (error.code == NETEASE_CODE_REQUIRES_LOGIN) {
+                return BydVoiceProtocol.resultJson(method, BydVoiceProtocol.CODE_NOT_LOGGED_IN)
+            }
+            NPLogger.w(TAG, "personal radar load failed: code=${error.code}", error)
+            return BydVoiceProtocol.resultJson(
+                method,
+                BydVoiceProtocol.CODE_EXECUTION_FAILED,
+                error.message
+            )
+        } catch (error: Throwable) {
+            NPLogger.w(TAG, "personal radar load failed", error)
+            return BydVoiceProtocol.resultJson(
+                method,
+                BydVoiceProtocol.CODE_NETWORK_UNAVAILABLE,
+                error.message
+            )
+        }
+        if (songs.isEmpty()) {
+            return BydVoiceProtocol.resultJson(method, BydVoiceProtocol.CODE_NO_DATA)
+        }
+        return playSongsWithResult(context, method, songs, "personalRadar")
+    }
+
+    private suspend fun handleFavorites(context: Context, method: String): String {
+        withContext(Dispatchers.Main.immediate) { ensurePlayerReady(context) }
+        val loggedIn = AppContainer.neteaseClient.hasLogin()
+        if (loggedIn) {
+            val neteaseSongs = loadNeteaseLikedSongs()
+            if (neteaseSongs.isNotEmpty()) {
+                return playSongsWithResult(context, method, neteaseSongs, "neteaseLiked")
+            }
+        }
+        val localSongs = loadLocalFavoriteSongs(context)
+        if (localSongs.isNotEmpty()) {
+            return playSongsWithResult(context, method, localSongs, "localFavorites")
+        }
+        return BydVoiceProtocol.resultJson(
+            method,
+            if (!loggedIn) BydVoiceProtocol.CODE_NOT_LOGGED_IN else BydVoiceProtocol.CODE_NO_DATA
+        )
+    }
+
+    private suspend fun loadNeteaseLikedSongs(): List<SongItem> {
+        val client = AppContainer.neteaseClient
+        if (!client.hasLogin()) return emptyList()
+        return runCatchingVoice("netease liked songs") {
+            withContext(Dispatchers.IO) {
+                val rawId = client.getLikedPlaylistId(0L)
+                val playlistId = parseBydVoiceLikedPlaylistId(rawId)
+                    ?: return@withContext emptyList<SongItem>()
+                val detail = client.getPlaylistDetailCancellable(
+                    playlistId = playlistId,
+                    n = BYD_VOICE_QUEUE_LIMIT,
+                    s = 0
+                )
+                parseNeteaseHomeSongs(detail, BYD_VOICE_QUEUE_LIMIT)
+            }
+        }.orEmpty()
+    }
+
+    private suspend fun handleMyPlaylists(context: Context, method: String): String {
+        withContext(Dispatchers.Main.immediate) { ensurePlayerReady(context) }
+        val loggedIn = AppContainer.neteaseClient.hasLogin()
+        if (loggedIn) {
+            val neteaseSongs = loadNeteaseMyPlaylistSongs()
+            if (neteaseSongs.isNotEmpty()) {
+                return playSongsWithResult(context, method, neteaseSongs, "neteaseMyPlaylists")
+            }
+        }
+        val localSongs = loadLocalMyPlaylistSongs(context)
+        if (localSongs.isNotEmpty()) {
+            return playSongsWithResult(context, method, localSongs, "localMyPlaylists")
+        }
+        return BydVoiceProtocol.resultJson(
+            method,
+            if (!loggedIn) BydVoiceProtocol.CODE_NOT_LOGGED_IN else BydVoiceProtocol.CODE_NO_DATA
+        )
+    }
+
+    private suspend fun loadNeteaseMyPlaylistSongs(): List<SongItem> {
+        val client = AppContainer.neteaseClient
+        if (!client.hasLogin()) return emptyList()
+        return runCatchingVoice("netease my playlists") {
+            withContext(Dispatchers.IO) {
+                val uid = client.getCurrentUserId()
+                val raw = client.getUserPlaylists(uid, 0, 1000)
+                val playlists = parseBydVoiceOwnedPlaylists(raw, uid)
+                val queue = ArrayList<SongItem>()
+                val seen = HashSet<String>()
+                for (playlist in playlists.take(BYD_VOICE_MAX_PLAYLISTS)) {
+                    if (queue.size >= BYD_VOICE_QUEUE_LIMIT) break
+                    val detail = runCatchingVoice("netease playlist detail ${playlist.id}") {
+                        client.getPlaylistDetailCancellable(
+                            playlistId = playlist.id,
+                            n = BYD_VOICE_SONGS_PER_PLAYLIST,
+                            s = 0
+                        )
+                    } ?: continue
+                    val songs = runCatchingVoice("parse netease playlist ${playlist.id}") {
+                        parseNeteaseHomeSongs(detail, BYD_VOICE_SONGS_PER_PLAYLIST)
+                    }.orEmpty()
+                    appendBydVoiceSongs(
+                        target = queue,
+                        seen = seen,
+                        songs = songs,
+                        limit = BYD_VOICE_QUEUE_LIMIT
+                    )
+                }
+                queue
+            }
+        }.orEmpty()
+    }
+
+    private suspend fun handleNamedPlaylist(
+        context: Context,
+        method: String,
+        playlistName: String
+    ): String {
+        withContext(Dispatchers.Main.immediate) { ensurePlayerReady(context) }
+        val loggedIn = AppContainer.neteaseClient.hasLogin()
+        if (loggedIn) {
+            val neteaseSongs = loadNeteasePlaylistByName(playlistName)
+            if (neteaseSongs.isNotEmpty()) {
+                return playSongsWithResult(context, method, neteaseSongs, "neteasePlaylist=$playlistName")
+            }
+        }
+        val localSongs = loadLocalPlaylistByName(context, playlistName)
+        if (localSongs.isNotEmpty()) {
+            return playSongsWithResult(context, method, localSongs, "localPlaylist=$playlistName")
+        }
+        return BydVoiceProtocol.resultJson(
+            method,
+            if (!loggedIn) BydVoiceProtocol.CODE_NOT_LOGGED_IN else BydVoiceProtocol.CODE_NO_DATA
+        )
+    }
+
+    private suspend fun loadNeteasePlaylistByName(playlistName: String): List<SongItem> {
+        val client = AppContainer.neteaseClient
+        if (!client.hasLogin()) return emptyList()
+        return runCatchingVoice("netease playlist by name: $playlistName") {
+            withContext(Dispatchers.IO) {
+                val uid = client.getCurrentUserId()
+                val raw = client.getUserPlaylists(uid, 0, 1000)
+                val playlists = parseBydVoiceOwnedPlaylists(raw, uid)
+                val target = matchBydVoicePlaylist(playlists, playlistName)
+                    ?: return@withContext emptyList<SongItem>()
+                val detail = client.getPlaylistDetailCancellable(
+                    playlistId = target.id,
+                    n = BYD_VOICE_QUEUE_LIMIT,
+                    s = 0
+                )
+                parseNeteaseHomeSongs(detail, BYD_VOICE_QUEUE_LIMIT)
+            }
+        }.orEmpty()
+    }
+
+    private suspend fun loadLocalFavoriteSongs(context: Context): List<SongItem> {
+        awaitLocalPlaylistsReady()
+        val appContext = context.applicationContext
+        return FavoritesPlaylist.firstOrNull(PlayerManager.playlistsFlow.value, appContext)
+            ?.songs
+            .orEmpty()
+            .take(BYD_VOICE_QUEUE_LIMIT)
+    }
+
+    private suspend fun loadLocalMyPlaylistSongs(context: Context): List<SongItem> {
+        awaitLocalPlaylistsReady()
+        val playlists = localUserPlaylists(context).take(BYD_VOICE_MAX_PLAYLISTS)
+        val queue = ArrayList<SongItem>()
+        val seen = HashSet<String>()
+        for (playlist in playlists) {
+            if (queue.size >= BYD_VOICE_QUEUE_LIMIT) break
+            appendBydVoiceSongs(
+                target = queue,
+                seen = seen,
+                songs = playlist.songs.take(BYD_VOICE_SONGS_PER_PLAYLIST),
+                limit = BYD_VOICE_QUEUE_LIMIT
+            )
+        }
+        return queue
+    }
+
+    private suspend fun loadLocalPlaylistByName(
+        context: Context,
+        playlistName: String
+    ): List<SongItem> {
+        awaitLocalPlaylistsReady()
+        val playlists = localUserPlaylists(context)
+        val refs = playlists.map { BydVoicePlaylistRef(id = it.id, name = it.name) }
+        val targetId = matchBydVoicePlaylist(refs, playlistName)?.id ?: return emptyList()
+        return playlists.firstOrNull { it.id == targetId }
+            ?.songs
+            .orEmpty()
+            .take(BYD_VOICE_QUEUE_LIMIT)
+    }
+
+    private fun localUserPlaylists(context: Context): List<LocalPlaylist> {
+        val appContext = context.applicationContext
+        return PlayerManager.playlistsFlow.value.filter { playlist ->
+            playlist.id > 0 &&
+                !FavoritesPlaylist.isSystemPlaylist(playlist, appContext) &&
+                !LocalFilesPlaylist.isSystemPlaylist(playlist, appContext)
+        }
+    }
+
+    private suspend fun awaitLocalPlaylistsReady() {
+        withTimeoutOrNull(LOCAL_PLAYLISTS_READY_TIMEOUT_MS) {
+            PlayerManager.localPlaylistsReadyFlow.first { it }
         }
     }
 
@@ -740,6 +1073,7 @@ internal object BydVoiceController {
         val (id, name) = when (target) {
             BydVoicePlayTarget.DAILY_RECOMMEND -> "daily_recommend" to "每日推荐"
             BydVoicePlayTarget.PRIVATE_ROAMING -> "private_roaming" to "私人漫游"
+            BydVoicePlayTarget.PERSONAL_RADAR -> "personal_radar" to "私人雷达"
         }
         return JSONArray().put(
             JSONObject()
@@ -926,4 +1260,59 @@ internal object BydVoiceController {
 
     private fun firstNonBlank(vararg values: String): String =
         values.firstOrNull { it.isNotBlank() }.orEmpty().trim()
+}
+
+private data class BydVoicePlaylistRef(val id: Long, val name: String)
+
+private fun parseBydVoiceOwnedPlaylists(raw: String, uid: Long): List<BydVoicePlaylistRef> {
+    val root = runCatching { JSONObject(raw) }.getOrNull() ?: return emptyList()
+    if (root.optInt("code", -1) != 200) return emptyList()
+    val array = root.optJSONArray("playlist") ?: return emptyList()
+    val result = ArrayList<BydVoicePlaylistRef>()
+    val seen = HashSet<Long>()
+    for (index in 0 until array.length()) {
+        val playlist = array.optJSONObject(index) ?: continue
+        val id = playlist.optLong("id", 0L)
+        val name = playlist.optString("name", "").trim()
+        if (id <= 0L || name.isBlank()) continue
+        val creatorId = playlist.optJSONObject("creator")?.optLong("userId", 0L) ?: 0L
+        if (creatorId != uid) continue
+        if (playlist.optBoolean("subscribed", false)) continue
+        if (playlist.optInt("specialType", 0) == 5) continue
+        if (seen.add(id)) result += BydVoicePlaylistRef(id = id, name = name)
+    }
+    return result
+}
+
+private fun parseBydVoiceLikedPlaylistId(raw: String): Long? {
+    val root = runCatching { JSONObject(raw) }.getOrNull() ?: return null
+    if (root.optInt("code", -1) != 200) return null
+    return root.optLong("playlistId", 0L).takeIf { it > 0L }
+}
+
+private fun matchBydVoicePlaylist(
+    playlists: List<BydVoicePlaylistRef>,
+    query: String
+): BydVoicePlaylistRef? {
+    val key = normalizeBydVoiceText(query)
+    if (key.isBlank()) return null
+    return playlists.firstOrNull { normalizeBydVoiceText(it.name) == key }
+        ?: playlists.firstOrNull { playlist ->
+            val nameKey = normalizeBydVoiceText(playlist.name)
+            nameKey.isNotBlank() && (nameKey.contains(key) || key.contains(nameKey))
+        }
+}
+
+private fun appendBydVoiceSongs(
+    target: MutableList<SongItem>,
+    seen: MutableSet<String>,
+    songs: List<SongItem>,
+    limit: Int
+) {
+    for (song in songs) {
+        if (target.size >= limit) return
+        val key = song.audioId?.takeIf { it.isNotBlank() }
+            ?: "${song.channelId}:${song.id}:${song.name}"
+        if (seen.add(key)) target.add(song)
+    }
 }
