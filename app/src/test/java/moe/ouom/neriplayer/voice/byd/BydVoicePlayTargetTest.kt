@@ -11,8 +11,30 @@ class BydVoicePlayTargetTest {
     fun `daily recommendation phrases resolve to daily target`() {
         assertEquals(BydVoicePlayTarget.DAILY_RECOMMEND, resolveBydVoicePlayTarget("每日推荐"))
         assertEquals(BydVoicePlayTarget.DAILY_RECOMMEND, resolveBydVoicePlayTarget("播放我的每日推荐"))
+        assertEquals(BydVoicePlayTarget.DAILY_RECOMMEND, resolveBydVoicePlayTarget("个人推荐"))
+        assertEquals(BydVoicePlayTarget.DAILY_RECOMMEND, resolveBydVoicePlayTarget("播放我的个人推荐"))
         assertEquals(BydVoicePlayTarget.DAILY_RECOMMEND, resolveBydVoicePlayTarget("{\"playList\":\"每日推荐\"}"))
         assertEquals(BydVoicePlayTarget.DAILY_RECOMMEND, resolveBydVoicePlayTarget("daily_recommend"))
+    }
+
+    @Test
+    fun `personal radar phrases resolve to radar target`() {
+        assertEquals(BydVoicePlayTarget.PERSONAL_RADAR, resolveBydVoicePlayTarget("私人雷达"))
+        assertEquals(BydVoicePlayTarget.PERSONAL_RADAR, resolveBydVoicePlayTarget("播放我的私人雷达"))
+        assertEquals(BydVoicePlayTarget.PERSONAL_RADAR, resolveBydVoicePlayTarget("个人雷达"))
+        assertEquals(BydVoicePlayTarget.PERSONAL_RADAR, resolveBydVoicePlayTarget("personal_radar"))
+    }
+
+    @Test
+    fun `favorite and playlist intents are recognized`() {
+        assertEquals(true, resolveBydVoiceFavoriteIntent("我喜欢的音乐"))
+        assertEquals(true, resolveBydVoiceFavoriteIntent("播放我喜欢的音乐"))
+        assertEquals(false, resolveBydVoiceFavoriteIntent("播放我的歌单"))
+        assertEquals(null, extractBydVoicePlaylistName("我的歌单"))
+        assertEquals(null, extractBydVoicePlaylistName("播放我的歌单"))
+        assertEquals(null, extractBydVoicePlaylistName("播放歌单"))
+        assertEquals("通勤", extractBydVoicePlaylistName("播放我的歌单 通勤"))
+        assertEquals("通勤", extractBydVoicePlaylistName("歌单 通勤"))
     }
 
     @Test
