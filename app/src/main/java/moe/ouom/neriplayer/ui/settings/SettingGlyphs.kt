@@ -1,5 +1,6 @@
 package moe.ouom.neriplayer.ui.settings
 
+import androidx.compose.material.icons.rounded.Reorder
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
@@ -115,6 +116,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathFillType
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.vector.path
 import androidx.compose.ui.unit.Dp
@@ -154,6 +156,7 @@ internal fun settingGlyphFor(key: String): SettingGlyph? = when (key) {
     "ui_density_scale" -> g(Icons.Rounded.AspectRatio, Blue)
     "playback_service_idle_shutdown_minutes" -> g(Icons.Rounded.PowerSettingsNew, Red)
     "prefer_high_refresh_rate" -> g(Icons.Rounded.Speed, Orange)
+    "hide_tablet_navigation_bar" -> g(Icons.Rounded.Fullscreen, Indigo)
     "always_record_logs_enabled" -> g(Icons.Rounded.BugReport, Graphite)
     // app updates
     "app_update_check_enabled" -> g(Icons.Rounded.SystemUpdate, Green)
@@ -195,6 +198,7 @@ internal fun settingGlyphFor(key: String): SettingGlyph? = when (key) {
     "show_cover_source_badge" -> g(Icons.Rounded.Sell, Teal)
     "nowplaying_song_title_marquee_enabled" -> g(Icons.Rounded.TextFields, Blue)
     "nowplaying_keep_screen_on" -> g(Icons.Rounded.LightMode, Orange)
+    "nowplaying_toolbar_items" -> g(Icons.Rounded.Reorder, Teal)
     "nowplaying_toolbar_dock_enabled" -> g(Icons.Rounded.CallToAction, Slate)
     "nowplaying_immersive_mode" -> g(Icons.Rounded.Fullscreen, Indigo)
     "nowplaying_cover_lyrics_enabled" -> g(Icons.Rounded.Lyrics, Violet)
@@ -267,6 +271,7 @@ internal fun settingGlyphFor(key: String): SettingGlyph? = when (key) {
     "bili_login" -> g(Icons.Rounded.LiveTv, Pink)
     "youtube_login" -> g(Icons.Rounded.SmartDisplay, Red)
     "favorite_target" -> g(Icons.Rounded.Favorite, Red)
+    "netease_playlist_sync_enabled" -> g(SettingSymbols.PlaylistFavorite, Red)
     "netease_play_history_sync_enabled" -> g(Icons.Rounded.History, Red)
     "bili_play_history_sync_enabled" -> g(Icons.Rounded.History, Pink)
     "server_play_history_sync_enabled" -> g(Icons.Rounded.History, Teal)
@@ -324,6 +329,29 @@ internal fun SettingGlyphTile(
 
 /** Hand-drawn symbols for concepts Material has no glyph for; 24-unit grid, even-odd cut-outs. */
 internal object SettingSymbols {
+    val PlaylistFavorite: ImageVector by lazy {
+        ImageVector.Builder("PlaylistFavorite", 24.dp, 24.dp, 24f, 24f).apply {
+            path(stroke = SolidColor(Color.Black), strokeLineWidth = 2f, strokeLineCap = StrokeCap.Round) {
+                moveTo(3f, 5f)
+                lineTo(19f, 5f)
+                moveTo(3f, 11f)
+                lineTo(8.5f, 11f)
+                moveTo(3f, 17f)
+                lineTo(8.5f, 17f)
+            }
+            path(fill = SolidColor(Color.Black)) {
+                moveTo(16.5f, 20f)
+                curveTo(15f, 18.6f, 11f, 15.6f, 11f, 12.8f)
+                curveTo(11f, 11f, 12.3f, 9.7f, 14f, 9.7f)
+                curveTo(15f, 9.7f, 15.9f, 10.2f, 16.5f, 11f)
+                curveTo(17.1f, 10.2f, 18f, 9.7f, 19f, 9.7f)
+                curveTo(20.7f, 9.7f, 22f, 11f, 22f, 12.8f)
+                curveTo(22f, 15.6f, 18f, 18.6f, 16.5f, 20f)
+                close()
+            }
+        }.build()
+    }
+
     /** A lyric bubble floating over a screen, with two text lines cut out of it. */
     val FloatingLyrics: ImageVector by lazy {
         ImageVector.Builder("FloatingLyrics", 24.dp, 24.dp, 24f, 24f).apply {
