@@ -47,20 +47,35 @@ jobs:
             exit 0
           fi
 
-          if git merge --no-edit upstream/master; then
-            echo "合并成功。"
-            echo "result=merged" >> "$GITHUB_OUTPUT"
-            {
-              echo "本次合入的上游提交："
-              git log --oneline "HEAD^1..HEAD^2"
-            } >> "$GITHUB_STEP_SUMMARY"
-          else
+          merge_failed=0
+          git merge --no-commit --no-ff upstream/master || merge_failed=1
+
+          if [ "${merge_failed}" -eq 1 ] && ! git rev-parse -q --verify MERGE_HEAD >/dev/null 2>&1; then
+            echo "git merge 失败，且没有进入合并状态。" >&2
+            exit 1
+          fi
+
+          # README.md 由本分支独立维护，始终保留本分支版本，不跟随上游更新
+          git checkout HEAD -- README.md
+          git add README.md
+
+          remaining="$(git diff --name-only --diff-filter=U)"
+          if [ -n "${remaining}" ]; then
             echo "合并存在冲突，已中止合并。"
             echo "result=conflict" >> "$GITHUB_OUTPUT"
-            git diff --name-only --diff-filter=U > conflict-files.txt
+            printf '%s\n' "${remaining}" > conflict-files.txt
             cat conflict-files.txt
             git merge --abort
+            exit 0
           fi
+
+          git commit --no-edit
+          echo "合并成功。"
+          echo "result=merged" >> "$GITHUB_OUTPUT"
+          {
+            echo "本次合入的上游提交："
+            git log --oneline "HEAD^1..HEAD^2"
+          } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Push merged branch
         if: steps.merge.outputs.result == 'merged'
