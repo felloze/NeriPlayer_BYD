@@ -198,6 +198,7 @@ import moe.ouom.neriplayer.ui.component.playlist.showPlaylistBatchExportAddedRes
 import moe.ouom.neriplayer.ui.component.playlist.showPlaylistBatchExportCreatedResult
 import moe.ouom.neriplayer.ui.component.sheet.bottomSheetScrollGuard
 import moe.ouom.neriplayer.ui.feedback.NeriSnackbarHost
+import moe.ouom.neriplayer.ui.feedback.showNeriSnackbar
 import moe.ouom.neriplayer.data.model.SongItem
 import moe.ouom.neriplayer.ui.viewmodel.tab.ExploreSearchResult
 import moe.ouom.neriplayer.ui.viewmodel.tab.ExploreViewModel
@@ -1195,17 +1196,15 @@ fun ExploreScreen(
                         SearchSource.NETEASE -> {
                             NeteaseDefaultContent(
                                 gridState = gridState,
-                                browse = NeteaseBrowseState(
-                                    selectedTag = ui.selectedTag,
-                                    playlists = ui.playlists,
-                                    loading = ui.loading,
-                                    error = ui.error?.asString()
-                                ),
+                                browse = ui.neteaseBrowseState(),
                                 tagKeys = tagKeys,
                                 tagLabels = tagLabels,
                                 favoriteKeys = favoriteKeys,
                                 onTagSelected = vm::loadHighQuality,
                                 onPlay = onPlay,
+                                onShowSnackbar = { message ->
+                                    scope.launch { snackbarHostState.showNeriSnackbar(message) }
+                                },
                                 tagChipSelectedAlpha = tagChipSelectedAlpha,
                                 tagChipUnselectedAlpha = tagChipUnselectedAlpha,
                                 tagChipBorderAlpha = tagChipBorderAlpha,

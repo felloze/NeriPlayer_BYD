@@ -25,6 +25,8 @@
     <string name="settings_playback_idle_shutdown_desc">Remove notification after timeout; keep queue and progress</string>
     <string name="settings_prefer_high_refresh_rate">High Refresh Rate</string>
     <string name="settings_prefer_high_refresh_rate_desc">Request the highest refresh rate supported by this device. Power, thermal, and system settings can still limit it.</string>
+    <string name="settings_hide_tablet_navigation_bar">Hide system navigation bar in landscape</string>
+    <string name="settings_hide_tablet_navigation_bar_desc">For tablets only. Leave this off on car displays to keep vehicle controls accessible.</string>
     <string name="settings_playback_idle_shutdown_dialog_title">Exit after being paused for</string>
     <string name="settings_playback_idle_shutdown_off">Never</string>
     <string name="settings_playback_background_recovery">Resume background playback</string>
@@ -389,6 +391,9 @@
     <string name="settings_download_directory_migrating_stage_rewriting">Updating metadata references</string>
     <string name="settings_download_directory_migrating_stage_verifying">Verifying migrated files</string>
     <string name="settings_download_directory_migrating_stage_cleanup">Deleting verified old files</string>
+    <string name="settings_download_directory_migrating_stage_cleanup_checking">Checking migrated files</string>
+    <string name="settings_download_directory_migrating_stage_cleanup_repairing">Repairing migrated metadata</string>
+    <string name="settings_download_directory_migrating_stage_cleanup_rechecking">Rechecking migrated files</string>
     <string name="settings_download_directory_migrating_progress_bytes">Copied %1$s / %2$s</string>
     <string name="settings_download_directory_migrating_verification_progress_bytes">Verified %1$s / %2$s</string>
     <string name="settings_download_directory_migrating_current">Current: %1$s</string>
