@@ -11,7 +11,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import kotlinx.coroutines.CoroutineScope
 import moe.ouom.neriplayer.data.settings.generated.AutoSettingsRepository
-import moe.ouom.neriplayer.ui.byd.bydSettingsCards
+import moe.ouom.neriplayer.ui.byd.BydSettingsCardContents
 import moe.ouom.neriplayer.ui.screen.tab.settings.appearance.SettingsBackgroundImageDraft
 import moe.ouom.neriplayer.ui.screen.tab.settings.home.SettingsHomeStartPresentation
 import moe.ouom.neriplayer.ui.screen.tab.settings.page.SettingsCard
@@ -71,7 +71,7 @@ internal typealias SettingsCardContent = @Composable (SettingsCardContext) -> Un
 internal val SettingsCardContents: Map<SettingsCard, SettingsCardContent> =
     PlaybackCards + AudioQualityCards + UsbExclusiveCards + LyricsCards + ExternalLyricsCards + AiCards +
         ThemeCards + NowPlayingCards + HomeCards + MotionCards + DownloadCards + StorageCards + NetworkCards +
-        GeneralCards + LanguageCards
+        GeneralCards + LanguageCards + BydSettingsCardContents
 
 internal fun LazyListScope.settingsCards(page: SettingsPage, context: SettingsCardContext) {
     page.cards.forEach { card ->
@@ -79,7 +79,6 @@ internal fun LazyListScope.settingsCards(page: SettingsPage, context: SettingsCa
         if (!card.isShown(context)) return@forEach
         miuixSettingsSectionCardItem(key = card.name) { content(context) }
     }
-    bydSettingsCards(page, context)
 }
 
 private fun SettingsCard.isShown(context: SettingsCardContext): Boolean = when (this) {

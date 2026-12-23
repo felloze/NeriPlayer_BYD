@@ -1,6 +1,5 @@
 package moe.ouom.neriplayer.ui.screen.tab.settings.page
 
-import moe.ouom.neriplayer.ui.byd.bydSettingsSearchScrollAnchor
 import moe.ouom.neriplayer.ui.screen.tab.settings.page.SettingsPage.About
 import moe.ouom.neriplayer.ui.screen.tab.settings.page.SettingsPage.Accounts
 import moe.ouom.neriplayer.ui.screen.tab.settings.page.SettingsPage.Ai
@@ -128,6 +127,8 @@ internal enum class SettingsCard(val page: SettingsPage, vararg rows: String) {
     ThemeColor(Theme, "dynamic_color", "manual:theme_seed_color"),
     ThemeBackground(Theme, "background_image_uri", "background_image_blur", "background_image_alpha"),
     ThemeDisplay(Theme, "ui_density_scale", "prefer_high_refresh_rate", "hide_tablet_navigation_bar"),
+    // BYD fork：首页标题栏开关卡片，位于主题页末尾
+    ThemeHomeTitleBar(Theme, "home_title_bar_visible"),
     PaletteStyle(ThemePalette, "manual:theme_palette_style"),
     PaletteSpec(ThemePalette, "manual:theme_color_spec"),
 
@@ -156,7 +157,7 @@ internal enum class SettingsCard(val page: SettingsPage, vararg rows: String) {
     HomeSections(
         Personalization,
         "home_card_continue", "home_card_trending", "home_card_radar", "home_card_recommended",
-        "home_card_bilibili",
+        "home_card_bilibili", "home_greeting_visible",
         "manual:international_home_spotlight", "manual:international_home_continue", "manual:international_home_feed",
         "manual:international_home_feed_track", "manual:international_home_feed_playlist",
         "manual:international_home_feed_album", "manual:international_home_feed_artist"
@@ -230,7 +231,6 @@ internal data class SettingsSearchScrollAnchor(val itemIndex: Int)
 /** The list item a search result scrolls to; a page result goes to the top of its page. */
 internal fun settingsSearchScrollAnchor(page: SettingsPage, targetId: String): SettingsSearchScrollAnchor {
     if (targetId.startsWith("page:")) return SettingsSearchScrollAnchor(itemIndex = 0)
-    bydSettingsSearchScrollAnchor(page, targetId)?.let { return it }
     val cardIndex = page.cards.indexOf(settingsCardOf(targetId)).coerceAtLeast(0)
     return SettingsSearchScrollAnchor(itemIndex = page.leadItems + cardIndex)
 }

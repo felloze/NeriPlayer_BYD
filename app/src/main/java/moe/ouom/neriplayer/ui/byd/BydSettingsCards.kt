@@ -1,30 +1,27 @@
 package moe.ouom.neriplayer.ui.byd
 
-import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.runtime.Composable
 import moe.ouom.neriplayer.data.settings.generated.AutoSettingsKeys
 import moe.ouom.neriplayer.data.settings.generated.AutoSettingsMetadata
-import moe.ouom.neriplayer.ui.screen.tab.settings.cards.SettingsCardContext
+import moe.ouom.neriplayer.ui.screen.tab.settings.cards.SettingsCardContent
 import moe.ouom.neriplayer.ui.screen.tab.settings.miuix.MiuixSettingsSwitch
-import moe.ouom.neriplayer.ui.screen.tab.settings.page.SettingsPage
-import moe.ouom.neriplayer.ui.screen.tab.settings.page.miuixSettingsSectionCardItem
+import moe.ouom.neriplayer.ui.screen.tab.settings.page.SettingsCard
 import moe.ouom.neriplayer.ui.settings.AutoSettingsListItem
 
 /**
- * BYD fork 追加到设置页的卡片。
+ * BYD fork 的卡片内容。
  *
- * 上游的 [moe.ouom.neriplayer.ui.screen.tab.settings.cards.settingsCards] 只在末尾保留一行
- * 调用，fork 的卡片全部收在这里，避免改动上游的 SettingsCard 枚举与页面清单。
+ * 上游 [SettingsCard] 枚举只多一行 `ThemeHomeTitleBar`，卡片内容与渲染都收在这里，
+ * 由上游的 `SettingsCardContents` 合并进来，因此搜索、滚动定位、卡片顺序全部沿用上游机制。
  */
-internal fun LazyListScope.bydSettingsCards(page: SettingsPage, context: SettingsCardContext) {
-    if (page != SettingsPage.Theme) return
-    miuixSettingsSectionCardItem(key = "${page.name}:title_bar") {
+internal val BydSettingsCardContents: Map<SettingsCard, SettingsCardContent> = mapOf(
+    SettingsCard.ThemeHomeTitleBar to { context ->
         BydSettingsTitleBarCard(
             checked = context.bindings.state.other.homeCards.showHomeTitleBar,
             onCheckedChange = context.bindings.homeActions::setHomeTitleBarVisible
         )
     }
-}
+)
 
 @Composable
 internal fun BydSettingsTitleBarCard(

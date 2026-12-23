@@ -7,7 +7,6 @@ import moe.ouom.neriplayer.data.settings.generated.AutoSettingsMetadata
 import moe.ouom.neriplayer.data.settings.generated.AutoSettingsSections
 import moe.ouom.neriplayer.ksp.annotations.SettingUiType
 import moe.ouom.neriplayer.ui.byd.bydKeepsHomeHeaderSetting
-import moe.ouom.neriplayer.ui.byd.bydSettingsPageFor
 import moe.ouom.neriplayer.ui.settings.unavailableSettingKeysForDevice
 
 internal data class SettingsSearchEntry(
@@ -93,7 +92,6 @@ internal fun searchSettingsEntries(
 
 /** A setting lives where its card is; one without a row of its own falls back to its section's page. */
 internal fun AutoSettingInfo.settingsPage(): SettingsPage? {
-    bydSettingsPageFor(this)?.let { return it }
     if (keyName in AudioEffectsSettingKeys) return SettingsPage.AudioEffects
     return settingsCardOf(searchTargetId())?.page ?: settingsPageForSection(section)
 }
