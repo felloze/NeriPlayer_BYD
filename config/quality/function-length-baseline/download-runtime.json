@@ -15,9 +15,6 @@
   "modules/download/runtime/src/main/java/moe/ouom/neriplayer/core/download/policy/DownloadedArtifactIntegrity.kt": {
     "verifyDownloadedArtifactIntegrity(SongItem,DownloadedAudioMetadata?,DownloadedArtifactReferenceState,Boolean,Boolean,Boolean,Boolean,Boolean)": 142
   },
-  "modules/download/runtime/src/main/java/moe/ouom/neriplayer/core/download/storage/backend/StorageBackend.kt": {
-    "SafStorageBackend.writeSafRecoverable(StorageTarget.SafTarget,Boolean,StorageReference.SafRef?,suspend(OutputStream)->Unit)": 524
-  },
   "modules/download/runtime/src/main/java/moe/ouom/neriplayer/core/download/storage/commit/ManagedDownloadStorageCommitWriter.kt": {
     "ManagedDownloadStorageCommitWriter.restoreMigrationReplacement(Context,ManagedDownloadRootHandle,CopiedMigrationEntry)": 153,
     "ManagedDownloadStorageCommitWriter.writeTreeReplacementStream(Context,DocumentFile,String,String,InputStream,StoredEntry,StoredEntry?,ManagedMigrationReplacementPlan,((Long)->Unit)?)": 195
@@ -25,17 +22,13 @@
   "modules/download/runtime/src/main/java/moe/ouom/neriplayer/core/download/storage/migration/ManagedDownloadMigrationWorker.kt": {
     "ManagedDownloadMigrationWorker.Companion.resumePersistedRequestIfNeeded(Context)": 219,
     "ManagedDownloadMigrationWorker.doWork()": 126,
-    "ManagedDownloadMigrationWorker.runMigration()": 684
-  },
-  "modules/download/runtime/src/main/java/moe/ouom/neriplayer/core/download/storage/migration/copy/ManagedDownloadMigrationCopyWorker.kt": {
-    "ManagedDownloadMigrationCopyWorker.copyEntryOnce(Context,ManagedDownloadRootHandle,ManagedMigrationEntry,ManagedMigrationTargetIndex,ManagedMigrationNamePlan,ManagedMigrationProgressReporter?,CoroutineContext,ManagedMigrationCopyReceipt?)": 237
+    "ManagedDownloadMigrationWorker.runMigration()": 682
   },
   "modules/download/runtime/src/main/java/moe/ouom/neriplayer/core/download/storage/migration/plan/ManagedDownloadMigrationNamePlanner.kt": {
     "ManagedDownloadMigrationNamePlanner.buildNamePlan(List<ManagedMigrationEntryRef>,ManagedMigrationTargetIndex,Map<String,DownloadedAudioMetadata>,String)": 249
   },
   "modules/download/runtime/src/main/java/moe/ouom/neriplayer/core/download/storage/migration/recovery/ManagedDownloadMigrationFinalizer.kt": {
-    "ManagedDownloadMigrationFinalizer.cleanupMigratedEntriesDetailed(Context,List<CopiedMigrationEntry>,ManagedDownloadRootHandle,Boolean,ManagedMigrationProgressReporter?)": 133,
-    "ManagedDownloadMigrationFinalizer.rewriteMetadataEntry(Context,ManagedDownloadRootHandle,CopiedMigrationEntry,Map<String,String>,List<ManagedMetadataReferenceReplacement>,ManagedMigrationProgressReporter?)": 146,
+    "ManagedDownloadMigrationFinalizer.rewriteMetadataEntry(Context,ManagedDownloadRootHandle,CopiedMigrationEntry,Map<String,String>,List<ManagedMetadataReferenceReplacement>,ManagedMigrationProgressReporter?)": 137,
     "ManagedDownloadMigrationFinalizer.verifyMigratedEntriesDetailed(Context,ManagedDownloadRootHandle,List<CopiedMigrationEntry>,ManagedMigrationProgressReporter?,suspend(CopiedMigrationEntry)->Unit)": 125
   },
   "modules/download/runtime/src/main/java/moe/ouom/neriplayer/core/download/storage/queue/DownloadRecoveryRoomStore.kt": {

@@ -3,7 +3,7 @@
     "LosslessSourcePolicy.evaluate(FlacHeaderInspector.InspectedAudio,PlaybackAudioInfo?,Boolean,Boolean,DlnaDevice,DlnaDeviceOptions)": 160
   },
   "modules/playback/runtime/src/main/java/moe/ouom/neriplayer/core/player/dlna/audio/LosslessSourceResolver.kt": {
-    "LosslessSourceResolver.prepareCastSnapshot(SongItem,Long,SongUrlResult.Success,Boolean,DlnaDevice,DlnaDeviceOptions,()->Boolean,String,StagingPreparation)": 406
+    "LosslessSourceResolver.prepareCastSnapshot(SongItem,Long,SongUrlResult.Success,Boolean,DlnaDevice,DlnaDeviceOptions,()->Boolean,String,StagingPreparation)": 404
   },
   "modules/playback/runtime/src/main/java/moe/ouom/neriplayer/core/player/dlna/audio/LosslessWavDecoder.kt": {
     "LosslessWavDecoder.decodeToPcmFile(File,FlacHeaderInspector.InspectedAudio,File,Int?,()->Boolean,Long)": 222
@@ -17,7 +17,7 @@
     "PlayerLyricsProvider.getYouTubeMusicLyrics(SongItem,YouTubeMusicClient,LrcLibLyricsRepository,EditableLyricsMatcher,Boolean,LruCache<String,YouTubeMusicLyricsCacheEntry>,String?)": 181
   },
   "modules/playback/runtime/src/main/java/moe/ouom/neriplayer/core/player/service/AudioPlayerService.kt": {
-    "AudioPlayerService.finishPlayerRuntimeSetup()": 332,
+    "AudioPlayerService.finishPlayerRuntimeSetup()": 323,
     "AudioPlayerService.onStartCommand(Intent?,Int,Int)": 206
   },
   "modules/playback/runtime/src/main/java/moe/ouom/neriplayer/core/player/service/lyrics/XiaomiSuperIslandLyricBridge.kt": {

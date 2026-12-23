@@ -449,6 +449,7 @@ internal fun HomeHostScreen(
                             HomeScreen(
                                 onOpenLanguageSettings = { onOpenHomeSettings(SettingsPage.Language) },
                                 onOpenGeneralSettings = { onOpenHomeSettings(SettingsPage.General) },
+                                onOpenAccounts = { onOpenHomeSettings(SettingsPage.Accounts) },
                                 showContinueCard = showContinueCard,
                                 showTrendingCard = showTrendingCard,
                                 showRadarCard = showRadarCard,

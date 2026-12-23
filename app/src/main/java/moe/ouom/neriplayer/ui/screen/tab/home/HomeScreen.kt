@@ -23,7 +23,6 @@ package moe.ouom.neriplayer.ui.screen.tab.home
  * Created: 2025/8/8
  */
 
-import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.Spring
 import moe.ouom.neriplayer.ui.i18n.UiText
 import moe.ouom.neriplayer.ui.i18n.asString
@@ -54,7 +53,7 @@ import androidx.compose.material.icons.outlined.Radar
 import androidx.compose.material.icons.outlined.Star
 import androidx.compose.material.icons.outlined.Explore
 import androidx.compose.material.icons.outlined.Language
-import androidx.compose.material3.CircularProgressIndicator
+import moe.ouom.neriplayer.ui.component.control.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -62,7 +61,6 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.TopAppBarState
-import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
@@ -80,6 +78,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.nestedscroll.nestedScroll
+import moe.ouom.neriplayer.ui.byd.BydHomeRefreshBox
+import moe.ouom.neriplayer.ui.byd.bydHomeRefreshing
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -106,6 +106,7 @@ import moe.ouom.neriplayer.data.model.settings.home.HomeMajorSectionIds
 import moe.ouom.neriplayer.data.playlist.usage.buildLocalPlaylistUsageLookup
 import moe.ouom.neriplayer.data.playlist.usage.resolveLocalPlaylistUsageId
 import moe.ouom.neriplayer.platform.youtube.api.transport.buildYouTubeMusicMediaUri
+import moe.ouom.neriplayer.ui.theme.NeriMotion.spring
 import moe.ouom.neriplayer.ui.util.shouldAllowCollapsingTopAppBar
 import moe.ouom.neriplayer.platform.youtube.api.transport.stableYouTubeMusicId
 import moe.ouom.neriplayer.ui.navigation.LocalMiniPlayerHeight
@@ -164,7 +165,8 @@ fun HomeScreen(
     /** 点击网易云歌单小模块标题，进入该分类的更多歌单页。 */
     onNeteasePlaylistSectionMore: (NeteaseHomePlaylistSource) -> Unit = {},
     onOpenLanguageSettings: () -> Unit = {},
-    onOpenGeneralSettings: () -> Unit = {}
+    onOpenGeneralSettings: () -> Unit = {},
+    onOpenAccounts: () -> Unit = {}
 ) {
     val context = LocalContext.current
     val appContext = remember(context) { context.applicationContext }
@@ -355,18 +357,7 @@ fun HomeScreen(
     val hasVisibleSections = if (isInternational) internationalLayout.visibleSections.isNotEmpty() else
         showContinue || hasVisibleBiliMusicSections ||
             (showOnlineFeeds && (showNeteaseTrending || showNeteaseRadar || showRecommendedCard))
-    val isHomeRefreshing = if (isInternational) {
-        ui.ytMusicHomeShelves.loading
-    } else if (offlineMode) {
-        false
-    } else {
-        ui.playlistSections.any { it.section.loading } ||
-            ui.trendingSongSections.any { it.section.loading } ||
-            ui.radarSongSections.any { it.section.loading } ||
-            ui.radarPlaylists.loading ||
-            ui.biliMusicRank.loading ||
-            ui.biliMusicHot.loading
-    }
+    val isHomeRefreshing = ui.bydHomeRefreshing(isInternational, offlineMode)
     fun refreshHome() {
         if (offlineMode) return
         if (isInternational) {
@@ -513,9 +504,13 @@ fun HomeScreen(
                         if (isInternational) {
                             addInternationalHome(
                                 env = majorEnv, shelves = shelves, recommendations = feed,
-                                onSelectKind = { homeKind = it }, onRetry = vm::refreshYtMusicHome,
-                                onRetryContinuation = vm::retryYouTubeHomeContinuation,
-                                onEnableYouTube = onOpenGeneralSettings
+                                onSelectKind = { homeKind = it },
+                                actions = InternationalHomeActions(
+                                    onRetry = vm::refreshYtMusicHome,
+                                    onRetryContinuation = vm::retryYouTubeHomeContinuation,
+                                    onEnableYouTube = onOpenGeneralSettings,
+                                    onSignIn = onOpenAccounts
+                                )
                             )
                         } else majorOrder.forEach { majorId ->
                             when (majorId) {
@@ -528,16 +523,12 @@ fun HomeScreen(
                         }
                     }
                 }
-                if (showHomeTitleBar) {
+                BydHomeRefreshBox(
+                    enabled = !showHomeTitleBar,
+                    isRefreshing = isHomeRefreshing,
+                    onRefresh = ::refreshHome
+                ) {
                     homeGridContent()
-                } else {
-                    PullToRefreshBox(
-                        isRefreshing = isHomeRefreshing,
-                        onRefresh = ::refreshHome,
-                        modifier = Modifier.fillMaxSize()
-                    ) {
-                        homeGridContent()
-                    }
                 }
                 HomeScrollEdgeFadeOverlay(
                     gridState = gridState,

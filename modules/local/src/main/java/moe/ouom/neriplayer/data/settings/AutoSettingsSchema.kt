@@ -803,6 +803,10 @@ object AutoSettingsSchema {
             descriptionRes = CoreCommonR.string.settings_toolbar_items_desc
         )
 
+        // 歌词图片的样式在制作图片时调整，设置页里没有入口
+        @AutoSetting(key = "lyric_card_style", type = SettingValueType.String, defaultString = "", order = 43)
+        val lyricCardStyle = autoSetting()
+
         @AutoSetting(order = 42)
         val nowPlayingImmersiveMode = autoSwitchSetting(
             key = "nowplaying_immersive_mode",
@@ -1674,6 +1678,15 @@ object AutoSettingsSchema {
             defaultValue = DEFAULT_DOWNLOAD_BILI_AUDIO_QUALITY,
             titleRes = CoreCommonR.string.settings_download_bili_audio_quality,
             iconRes = CoreCommonR.drawable.ic_bilibili
+        )
+
+        @AutoSetting(order = 45)
+        val autoDownloadFavoritesEnabled = autoSwitchSetting(
+            key = "auto_download_favorites_enabled",
+            defaultValue = false,
+            titleRes = CoreCommonR.string.settings_auto_download_favorites,
+            descriptionRes = CoreCommonR.string.settings_auto_download_favorites_desc,
+            icon = AutoSettingIcon.PlaylistFavorite
         )
 
         @AutoSetting(order = 50)
