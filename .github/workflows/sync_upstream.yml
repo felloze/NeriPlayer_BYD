@@ -2,8 +2,8 @@ name: Sync upstream
 
 on:
   schedule:
-    # 每天北京时间 04:00（UTC 20:00）检查一次上游
-    - cron: '0 20 * * *'
+    # 每天北京时间 18:00（UTC 10:00）检查一次上游
+    - cron: '0 10 * * *'
   workflow_dispatch:
 
 permissions:

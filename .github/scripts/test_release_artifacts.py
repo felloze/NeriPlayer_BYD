@@ -150,9 +150,9 @@ class ReleaseArtifactsTest(unittest.TestCase):
         self.assertIn("NERI_BUILD_VERSION_TIMESTAMP", result.stderr)
 
     def test_stage_rejects_missing_abi(self):
-        result = self.stage("--expected-abis", "arm64-v8a,x86_64")
+        result = self.stage("--expected-abis", "arm64-v8a,armeabi-v7a")
         self.assertNotEqual(result.returncode, 0)
-        self.assertIn("x86_64", result.stderr)
+        self.assertIn("armeabi-v7a", result.stderr)
 
     def test_stage_identifies_single_abi_without_a_filename_suffix(self):
         self.apk = self.apk.rename(self.apk_dir / "NeriPlayer-abcdef12.10212020.apk")
@@ -163,26 +163,26 @@ class ReleaseArtifactsTest(unittest.TestCase):
         self.assertEqual(metadata["artifacts"][0]["abis"], ["arm64-v8a"])
 
     def test_stage_rejects_filename_abi_that_differs_from_native_libraries(self):
-        self.write_apk(BUILD_UUID, ("x86_64",))
+        self.write_apk(BUILD_UUID, ("armeabi-v7a",))
         result = self.stage()
         self.assertNotEqual(result.returncode, 0)
         self.assertIn("ABI", result.stderr)
         self.assertFalse((self.root / "release-assets").exists())
 
     def test_stage_rejects_split_filename_with_multiple_native_abis(self):
-        self.write_apk(BUILD_UUID, ("arm64-v8a", "x86_64"))
+        self.write_apk(BUILD_UUID, ("arm64-v8a", "armeabi-v7a"))
         result = self.stage()
         self.assertNotEqual(result.returncode, 0)
         self.assertIn("ABI", result.stderr)
 
     def test_stage_marks_only_multiple_native_abis_as_universal(self):
         self.apk = self.apk.rename(self.apk_dir / "NeriPlayer-abcdef12.10212020.apk")
-        self.write_apk(BUILD_UUID, ("arm64-v8a", "x86_64"))
+        self.write_apk(BUILD_UUID, ("arm64-v8a", "armeabi-v7a"))
         result = self.stage()
         self.assertEqual(result.returncode, 0, result.stderr)
         metadata = json.loads((self.root / "release-assets/build-metadata.json").read_text())
         self.assertEqual(metadata["artifacts"][0]["abi"], "universal")
-        self.assertEqual(metadata["artifacts"][0]["abis"], ["arm64-v8a", "x86_64"])
+        self.assertEqual(metadata["artifacts"][0]["abis"], ["arm64-v8a", "armeabi-v7a"])
 
     def test_stage_rejects_missing_or_unknown_native_abis(self):
         for abis in ((), ("unknown",)):
@@ -193,14 +193,14 @@ class ReleaseArtifactsTest(unittest.TestCase):
                 self.assertIn("ABI", result.stderr)
                 self.assertFalse((self.root / "release-assets").exists())
 
-    def test_stage_accepts_exactly_four_single_abi_splits(self):
-        for abi in ("armeabi-v7a", "x86", "x86_64"):
+    def test_stage_accepts_both_single_abi_splits(self):
+        for abi in ("armeabi-v7a",):
             self.apk = self.apk_dir / f"NeriPlayer-abcdef12.10212020-{abi}.apk"
             self.write_apk(BUILD_UUID, (abi,))
-        result = self.stage("--expected-abis", "arm64-v8a,armeabi-v7a,x86,x86_64")
+        result = self.stage("--expected-abis", "arm64-v8a,armeabi-v7a")
         self.assertEqual(result.returncode, 0, result.stderr)
         metadata = json.loads((self.root / "release-assets/build-metadata.json").read_text())
-        self.assertEqual(len(metadata["artifacts"]), 4)
+        self.assertEqual(len(metadata["artifacts"]), 2)
         self.assertTrue(all(artifact["abis"] == [artifact["abi"]] for artifact in metadata["artifacts"]))
 
     def test_notes_preserves_changes_and_identifies_unsigned_test_artifacts(self):
@@ -291,7 +291,7 @@ class ReleaseArtifactsTest(unittest.TestCase):
     def test_summary_rejects_metadata_that_misstates_the_actual_apk_abi(self):
         self.assertEqual(self.stage().returncode, 0)
         self.rewrite_staged_metadata(lambda metadata: metadata["artifacts"][0].update(
-            abi="x86_64", abis=["x86_64"],
+            abi="armeabi-v7a", abis=["armeabi-v7a"],
         ))
         summary = self.root / "summary.md"
 

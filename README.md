@@ -37,7 +37,7 @@
 
 ## 下载与安装
 
-前往 [本仓库 Releases](https://github.com/felloze/NeriPlayer_BYD/releases) 下载最新 APK。当前发布为单 APK 构建；原版的多架构 APK、Nightly、CI 构建请前往 [原版 Releases](https://github.com/cwuom/NeriPlayer/releases)。
+前往 [本仓库 Releases](https://github.com/felloze/NeriPlayer_BYD/releases) 下载最新 APK。当前发布提供 arm64-v8a 与 armeabi-v7a 两个 APK；原版的多架构 APK、Nightly、CI 构建请前往 [原版 Releases](https://github.com/cwuom/NeriPlayer/releases)。
 
 ## 其他说明
 

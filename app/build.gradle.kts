@@ -88,7 +88,7 @@ android {
     } ?: System.currentTimeMillis()
     val buildAllReleaseAbis = (project.findProperty("buildAllReleaseAbis") as String?)?.toBoolean() == true
     val defaultReleaseAbiFilters = listOf("arm64-v8a")
-    val allReleaseAbiFilters = listOf("arm64-v8a", "armeabi-v7a", "x86", "x86_64")
+    val allReleaseAbiFilters = listOf("arm64-v8a", "armeabi-v7a")
 
     signingConfigs {
         create("release") {

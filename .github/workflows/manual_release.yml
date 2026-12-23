@@ -222,7 +222,7 @@ jobs:
         run: |
           python3 -B .release-tooling/.github/scripts/release_artifacts.py stage \
             --apk-dir app/build/outputs/apk/release --output-dir release-assets \
-            --expected-abis arm64-v8a,armeabi-v7a,x86,x86_64
+            --expected-abis arm64-v8a,armeabi-v7a
 
       - name: Build delta patches from the previous build
         # 增量包只是下载优化：生成失败时照常发布完整 APK，App 会回退到完整包
