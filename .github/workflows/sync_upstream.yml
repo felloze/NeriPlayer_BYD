@@ -14,10 +14,15 @@ concurrency:
   group: sync-upstream
   cancel-in-progress: false
 
+env:
+  UPSTREAM_URL: https://github.com/cwuom/NeriPlayer.git
+  UPSTREAM_BRANCH: master
+  TARGET_BRANCH: byd
+
 jobs:
   sync:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 60
     steps:
       - name: Checkout byd
         uses: actions/checkout@v5
@@ -25,19 +30,28 @@ jobs:
           ref: byd
           fetch-depth: 0
 
+      - name: Restore rerere cache
+        uses: actions/cache@v5
+        with:
+          path: .git/rr-cache
+          key: rerere-${{ github.run_id }}
+          restore-keys: rerere-
+
       - name: Configure git
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git config rerere.enabled true
+          git config rerere.autoupdate true
 
       - name: Merge upstream master
         id: merge
         run: |
           set -euo pipefail
-          git remote add upstream https://github.com/cwuom/NeriPlayer.git
-          git fetch upstream master
+          git remote add upstream "${UPSTREAM_URL}" 2>/dev/null || git remote set-url upstream "${UPSTREAM_URL}"
+          git fetch upstream "${UPSTREAM_BRANCH}"
 
-          behind="$(git rev-list --count HEAD..upstream/master)"
+          behind="$(git rev-list --count HEAD..upstream/${UPSTREAM_BRANCH})"
           echo "上游新增提交数：${behind}"
           echo "behind=${behind}" >> "$GITHUB_OUTPUT"
 
@@ -48,20 +62,43 @@ jobs:
           fi
 
           merge_failed=0
-          git merge --no-commit --no-ff upstream/master || merge_failed=1
+          git merge --no-commit --no-ff "upstream/${UPSTREAM_BRANCH}" || merge_failed=1
 
           if [ "${merge_failed}" -eq 1 ] && ! git rev-parse -q --verify MERGE_HEAD >/dev/null 2>&1; then
             echo "git merge 失败，且没有进入合并状态。" >&2
+            echo "result=merge-error" >> "$GITHUB_OUTPUT"
             exit 1
           fi
 
-          # README.md 由本分支独立维护，始终保留本分支版本，不跟随上游更新
-          git checkout HEAD -- README.md
-          git add README.md
+          # 策略 1：README.md 由本分支独立维护，始终保留本分支版本，不跟随上游更新
+          if git diff --name-only --diff-filter=U | grep -qx 'README.md'; then
+            git checkout HEAD -- README.md
+            git add README.md
+            echo "已自动保留本分支 README.md"
+          fi
+
+          # 策略 2：质量基线是生成物，不参与文本合并：取上游版本后用工具重算
+          baseline_conflicted=0
+          while IFS= read -r file; do
+            [ -n "${file}" ] || continue
+            case "${file}" in
+              config/quality/function-length-baseline/*.json)
+                git checkout --theirs -- "${file}"
+                git add -- "${file}"
+                baseline_conflicted=1
+                echo "质量基线取上游版本并稍后重算：${file}"
+                ;;
+            esac
+          done < <(git diff --name-only --diff-filter=U)
+
+          if [ "${baseline_conflicted}" -eq 1 ]; then
+            python3 -B tools_pub/quality/function_length.py --update-baseline || true
+            git add config/quality/function-length-baseline 2>/dev/null || true
+          fi
 
           remaining="$(git diff --name-only --diff-filter=U)"
           if [ -n "${remaining}" ]; then
-            echo "合并存在冲突，已中止合并。"
+            echo "合并存在未自动处理的冲突，已中止合并。"
             echo "result=conflict" >> "$GITHUB_OUTPUT"
             printf '%s\n' "${remaining}" > conflict-files.txt
             cat conflict-files.txt
@@ -77,21 +114,54 @@ jobs:
             git log --oneline "HEAD^1..HEAD^2"
           } >> "$GITHUB_STEP_SUMMARY"
 
+      - name: Set up JDK 21
+        if: steps.merge.outputs.result == 'merged'
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Set up Gradle cache
+        if: steps.merge.outputs.result == 'merged'
+        uses: gradle/actions/setup-gradle@v5
+
+      - name: Prepare CI Gradle wrapper and repositories
+        if: steps.merge.outputs.result == 'merged'
+        run: |
+          chmod +x gradlew
+          install -Dm644 .github/scripts/maven-central-mirror.init.gradle "${GRADLE_USER_HOME:-$HOME/.gradle}/init.d/maven-central-mirror.init.gradle"
+
+      - name: Install Android NDK
+        if: steps.merge.outputs.result == 'merged'
+        uses: ./.github/actions/android-ndk
+
+      - name: Verify merged tree
+        id: verify
+        if: steps.merge.outputs.result == 'merged'
+        run: |
+          set -euo pipefail
+          # 合并后的代码必须能通过质量棘轮与编译，否则不推送
+          python3 -B tools_pub/quality/function_length.py
+          python3 -B tools_pub/quality/module_boundaries.py
+          ./gradlew :app:compileDebugKotlin :app:compileDebugUnitTestKotlin --stacktrace
+          echo "验证通过。" >> "$GITHUB_STEP_SUMMARY"
+
       - name: Push merged branch
         if: steps.merge.outputs.result == 'merged'
-        run: git push origin HEAD:byd
+        run: git push origin "HEAD:${TARGET_BRANCH}"
 
-      - name: Report merge conflict
-        if: steps.merge.outputs.result == 'conflict'
+      - name: Report sync problem
+        if: failure() || steps.merge.outputs.result == 'conflict'
         env:
           # 可选配置 SYNC_PAT Secret（需 issues: write）；未配置时回退到 GITHUB_TOKEN
           GH_TOKEN: ${{ secrets.SYNC_PAT || secrets.GITHUB_TOKEN }}
         run: |
           set -euo pipefail
           run_url="${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}"
-          files="$(sed 's/^/- /' conflict-files.txt)"
-          body="$(cat <<EOF
-          自动同步上游 \`cwuom/NeriPlayer\` 时发生合并冲突，本次没有推送任何改动。
+          if [ "${{ steps.merge.outputs.result }}" = "conflict" ]; then
+            files="$(sed 's/^/- /' conflict-files.txt)"
+            body="$(cat <<EOF
+          自动同步上游 \`cwuom/NeriPlayer\` 时存在需要人工处理的合并冲突，本次没有推送任何改动。
 
           冲突文件：
           ${files}
@@ -104,14 +174,24 @@ jobs:
           3. 执行 \`git push origin byd\`，之后自动同步会继续正常工作。
           EOF
           )"
+          else
+            body="$(cat <<EOF
+          自动同步上游 \`cwuom/NeriPlayer\` 时合并或验证失败，本次没有推送任何改动。
 
-          existing="$(gh issue list --repo "${GITHUB_REPOSITORY}" --state open --search '上游自动同步失败 in:title' --json number --jq '.[0].number // empty')"
+          工作流运行记录：${run_url}
+
+          请查看日志确认是合并异常，还是合并后的编译/质量检查未通过。
+          EOF
+          )"
+          fi
+
+          existing="$(gh issue list --repo "${GITHUB_REPOSITORY}" --state open --search '上游自动同步 in:title' --json number --jq '.[0].number // empty')"
           if [ -n "${existing}" ]; then
             gh issue comment "${existing}" --repo "${GITHUB_REPOSITORY}" --body "${body}"
           else
             gh issue create \
               --repo "${GITHUB_REPOSITORY}" \
-              --title "上游自动同步失败，需要手动处理冲突" \
+              --title "上游自动同步需要人工处理" \
               --body "${body}"
           fi
           exit 1
