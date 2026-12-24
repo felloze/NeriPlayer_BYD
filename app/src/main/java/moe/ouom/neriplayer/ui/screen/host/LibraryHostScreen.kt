@@ -302,7 +302,6 @@ internal fun LibraryHostScreen(
     onOpenStats: () -> Unit = {},
     reselectRequests: MainTabReselectRequests? = null,
     offlineMode: Boolean = false,
-    showTitleBar: Boolean = true,
     coherentFeedbackEnabled: Boolean = false,
     renderScene: HostSceneRenderer = PassThroughHostSceneRenderer
 ) {
@@ -556,7 +555,6 @@ internal fun LibraryHostScreen(
                             topAppBarState = topAppBarState,
                             reselectRequests = libraryRootReselectRequests,
                             offlineMode = offlineMode,
-                            showTitleBar = showTitleBar,
                             onLocalPlaylistClick = { playlist ->
                                 skipDetailCloseAnimation = false
                                 captureLibraryScrollPosition(LibraryScrollSource.Local)

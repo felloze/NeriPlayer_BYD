@@ -73,8 +73,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.nestedscroll.nestedScroll
-import moe.ouom.neriplayer.ui.byd.BydHomeRefreshBox
-import moe.ouom.neriplayer.ui.byd.bydHomeRefreshing
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -107,6 +105,11 @@ import moe.ouom.neriplayer.ui.theme.NeriMotion.spring
 import moe.ouom.neriplayer.platform.youtube.api.transport.stableYouTubeMusicId
 import moe.ouom.neriplayer.ui.feedback.NeriOverlaySnackbarHost
 import moe.ouom.neriplayer.ui.feedback.showNeriSnackbar
+import moe.ouom.neriplayer.ui.byd.BydHomeRefreshHost
+import moe.ouom.neriplayer.ui.byd.LocalBydContentChrome
+import moe.ouom.neriplayer.ui.byd.bydHomeRefreshing
+import moe.ouom.neriplayer.ui.byd.bydNestedScroll
+import moe.ouom.neriplayer.ui.byd.rememberBydHomeRefreshMods
 import moe.ouom.neriplayer.ui.haptic.HapticIconButton
 import moe.ouom.neriplayer.ui.i18n.UiText
 import moe.ouom.neriplayer.ui.i18n.asString
@@ -144,8 +147,6 @@ fun HomeScreen(
     showRadarCard: Boolean = true,
     showRecommendedCard: Boolean = true,
     showBilibiliCard: Boolean = true,
-    showHomeGreeting: Boolean = true,
-    showHomeTitleBar: Boolean = true,
     usageEntries: List<UsageEntry> = emptyList(),
     usageLoaded: Boolean = true,
     offlineMode: Boolean = false,
@@ -322,6 +323,7 @@ fun HomeScreen(
             previousHomeMode = isInternational
         }
     }
+    val bydChrome = LocalBydContentChrome.current
     val homeMods = rememberHomeMods(offlineMode)
     val arrangement = LocalHomeArrangement.current
     val majorOrder = if (isInternational) {
@@ -340,12 +342,11 @@ fun HomeScreen(
     val hasVisibleSections = hasModCards || !homeMods.isEmpty || if (isInternational) internationalLayout.visibleSections.isNotEmpty() else
         showContinue || hasVisibleBiliMusicSections ||
             (showOnlineFeeds && (showNeteaseTrending || showNeteaseRadar || showRecommendedCard))
+
     val nativeRefresh = !offlineMode && (!isInternational || (ui.youtubeHomeEnabled && internationalLayout.hasOnlineSections))
     val refreshHome = homeMods.refreshAfter { if (nativeRefresh) if (isInternational) vm.refreshYtMusicHome() else vm.refreshNeteaseHome() }
     val isHomeRefreshing = ui.bydHomeRefreshing(isInternational, offlineMode) || homeMods.refreshing
-    // 隐藏标题栏时由 BYD 下拉刷新统一处理（含模组刷新），禁用上游 HomeRefreshBox 避免双层手势
-    val hiddenTitleBarMods = remember { HomeMods() }
-    val refreshBoxMods = if (showHomeTitleBar) homeMods else hiddenTitleBarMods
+    val refreshBoxMods = rememberBydHomeRefreshMods(bydChrome.showTitleBar, homeMods)
 
     Box(Modifier.fillMaxSize()) {
         Column(
@@ -353,13 +354,7 @@ fun HomeScreen(
                 .fillMaxSize()
                 .statusBarsPadding()
                 .padding(top = if (isTabletDevice) 8.dp else 0.dp)
-                .then(
-                    if (showHomeTitleBar) {
-                        Modifier.nestedScroll(scrollBehavior.nestedScrollConnection)
-                    } else {
-                        Modifier
-                    }
-                )
+                .bydNestedScroll(bydChrome.showTitleBar, scrollBehavior.nestedScrollConnection)
         ) {
             val homeActions: @Composable RowScope.() -> Unit = {
                 ModBarButtons(ModBars.HOME)
@@ -378,18 +373,16 @@ fun HomeScreen(
                     )
                 }
             }
-            if (showHomeTitleBar) {
-                HomeTitleBar(
-                    title = appBarTitle,
-                    gridSpec = gridSpec,
-                    scrollBehavior = scrollBehavior,
-                    actions = homeActions,
-                    modifier = Modifier.scrollToTopOnTitleBarTap {
-                        scrollMainTabToTop(topAppBarState) { gridState.scrollToTopForReselect() }
-                    },
-                    showGreeting = showHomeGreeting
-                )
-            }
+            if (bydChrome.showTitleBar) HomeTitleBar(
+                title = appBarTitle,
+                gridSpec = gridSpec,
+                scrollBehavior = scrollBehavior,
+                actions = homeActions,
+                modifier = Modifier.scrollToTopOnTitleBarTap {
+                    scrollMainTabToTop(topAppBarState) { gridState.scrollToTopForReselect() }
+                },
+                showGreeting = bydChrome.showHomeGreeting
+            )
 
             HomeRefreshBox(
                 refreshBoxMods, refreshHome, atTop = { topAppBarState.collapsedFraction <= 0.01f },
@@ -471,8 +464,8 @@ fun HomeScreen(
                     mods = homeMods
                 )
 
-                val homeGridContent: @Composable () -> Unit = {
                 val rowSpacing = if (cleanStyle && !isTabletLayout) 10.dp else gridSpacing
+                BydHomeRefreshHost(bydChrome.showTitleBar, isHomeRefreshing, refreshHome) {
                 LazyVerticalGrid(
                     state = gridState,
                     columns = gridColumns,
@@ -508,13 +501,6 @@ fun HomeScreen(
                         }
                     }
                 }
-                }
-                BydHomeRefreshBox(
-                    enabled = !showHomeTitleBar,
-                    isRefreshing = isHomeRefreshing,
-                    onRefresh = refreshHome
-                ) {
-                    homeGridContent()
                 }
                 HomeScrollEdgeFadeOverlay(
                     gridState = gridState,

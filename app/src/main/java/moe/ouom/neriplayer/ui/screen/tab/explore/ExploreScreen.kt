@@ -100,6 +100,8 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import moe.ouom.neriplayer.ui.component.navigation.NeriLargeTopAppBar
+import moe.ouom.neriplayer.ui.byd.LocalBydContentChrome
+import moe.ouom.neriplayer.ui.byd.bydNestedScroll
 import androidx.compose.material3.MaterialTheme
 import moe.ouom.neriplayer.ui.component.overlay.DensityScaledModalBottomSheet as ModalBottomSheet
 import androidx.compose.material3.Scaffold
@@ -442,7 +444,6 @@ fun ExploreScreen(
     searchScrollContextKey: String?,
     onSearchScrollContextKeyChange: (String?) -> Unit,
     offlineMode: Boolean = false,
-    showTitleBar: Boolean = true,
     onPlay: (PlaylistSummary) -> Unit,
     onBiliPlaylistClick: (BiliPlaylist) -> Unit = {},
     onBiliUploaderClick: (BiliUploaderSummary) -> Unit = {},
@@ -465,8 +466,9 @@ fun ExploreScreen(
     val context = LocalContext.current
     val openModTarget = rememberModTargetOpener()
     val composeResources = LocalResources.current
+    val showTitleBar = LocalBydContentChrome.current.showTitleBar
     if (offlineMode) {
-        ExploreOfflineContent(topAppBarState, showTitleBar)
+        ExploreOfflineContent(topAppBarState)
         return
     }
 
@@ -825,13 +827,7 @@ fun ExploreScreen(
     Scaffold(
         modifier = Modifier
             .fillMaxSize()
-            .then(
-                if (showTitleBar) {
-                    Modifier.nestedScroll(scrollBehavior.nestedScrollConnection)
-                } else {
-                    Modifier
-                }
-            ),
+            .bydNestedScroll(showTitleBar, scrollBehavior.nestedScrollConnection),
         containerColor = Color.Transparent,
         // 底部避让由导航宿主和列表留白负责，滚动视口应延伸到系统导航区
         contentWindowInsets = ScaffoldDefaults.contentWindowInsets.only(
@@ -844,14 +840,12 @@ fun ExploreScreen(
             )
         },
         topBar = {
-            if (showTitleBar) {
-                NeriLargeTopAppBar(
-                    title = { Text(stringResource(AppR.string.nav_explore)) },
-                    modifier = Modifier.scrollToTopOnTitleBarTap(scrollExploreToTop),
-                    actions = { ModBarButtons(ModBars.EXPLORE) },
-                    scrollBehavior = scrollBehavior
-                )
-            }
+            if (showTitleBar) NeriLargeTopAppBar(
+                title = { Text(stringResource(AppR.string.nav_explore)) },
+                modifier = Modifier.scrollToTopOnTitleBarTap(scrollExploreToTop),
+                actions = { ModBarButtons(ModBars.EXPLORE) },
+                scrollBehavior = scrollBehavior
+            )
         }
     ) { innerPadding ->
         Column(
@@ -1415,8 +1409,9 @@ internal fun isExploreSearchActive(query: String, focused: Boolean): Boolean =
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun ExploreOfflineContent(topAppBarState: TopAppBarState, showTitleBar: Boolean = true) {
+private fun ExploreOfflineContent(topAppBarState: TopAppBarState) {
     val miniPlayerHeight = LocalMiniPlayerHeight.current
+    val showTitleBar = LocalBydContentChrome.current.showTitleBar
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior(
         state = topAppBarState,
         // follow the finger and stay put; a release snap reads as an unwanted bounce
@@ -1433,25 +1428,17 @@ private fun ExploreOfflineContent(topAppBarState: TopAppBarState, showTitleBar: 
     Scaffold(
         modifier = Modifier
             .fillMaxSize()
-            .then(
-                if (showTitleBar) {
-                    Modifier.nestedScroll(scrollBehavior.nestedScrollConnection)
-                } else {
-                    Modifier
-                }
-            ),
+            .bydNestedScroll(showTitleBar, scrollBehavior.nestedScrollConnection),
         containerColor = Color.Transparent,
         contentWindowInsets = ScaffoldDefaults.contentWindowInsets.only(
             WindowInsetsSides.Top + WindowInsetsSides.Horizontal
         ),
         topBar = {
-            if (showTitleBar) {
-                NeriLargeTopAppBar(
-                    title = { Text(stringResource(AppR.string.nav_explore)) },
-                    actions = { ModBarButtons(ModBars.EXPLORE) },
-                    scrollBehavior = scrollBehavior
-                )
-            }
+            if (showTitleBar) NeriLargeTopAppBar(
+                title = { Text(stringResource(AppR.string.nav_explore)) },
+                actions = { ModBarButtons(ModBars.EXPLORE) },
+                scrollBehavior = scrollBehavior
+            )
         }
     ) { innerPadding ->
         Box(

@@ -37,8 +37,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import moe.ouom.neriplayer.common.R as CoreCommonR
-import moe.ouom.neriplayer.ui.byd.BydSettingsCompactTitle
-import moe.ouom.neriplayer.ui.byd.BydSettingsThemeToggle
 import moe.ouom.neriplayer.ui.effect.glass.LocalAdvancedGlassController
 import moe.ouom.neriplayer.ui.navigation.MainTabReselectRequests
 import moe.ouom.neriplayer.ui.screen.mod.ModOverlays
@@ -61,6 +59,7 @@ import moe.ouom.neriplayer.ui.screen.tab.settings.page.SettingsPage
 import moe.ouom.neriplayer.ui.screen.tab.settings.page.settingsHighlightTarget
 import moe.ouom.neriplayer.ui.screen.tab.settings.storage.settingsStorageProcessingItem
 import moe.ouom.neriplayer.ui.settings.LocalSettingsHighlight
+import moe.ouom.neriplayer.ui.byd.BydSettingsHomeChromeProvider
 import moe.ouom.neriplayer.ui.settings.route.AppSettingsHostBindings
 import moe.ouom.neriplayer.ui.settings.route.AppSettingsHostEnvironment
 import moe.ouom.neriplayer.ui.theme.NeriDesign
@@ -92,6 +91,7 @@ internal fun SettingsScreen(
     val showHomeTitleBar = bindings.state.other.homeCards.showHomeTitleBar
 
     ProvideSettingsPageLocals(navigation) {
+        BydSettingsHomeChromeProvider(showHomeTitleBar, environment) {
         SettingsPageHost(
             activePage = navigation.activePage,
             splitLayout = navigation.splitLayout,
@@ -102,9 +102,10 @@ internal fun SettingsScreen(
         ) { requestedPage ->
             SettingsPageScaffold(
                 page = requestedPage,
-                home = { SettingsHome(navigation, environment, showHomeTitleBar) },
-                detail = { page -> SettingsDetail(page, navigation, environment, pages, onBack, showHomeTitleBar) }
+                home = { SettingsHome(navigation, environment) },
+                detail = { page -> SettingsDetail(page, navigation, environment, pages, onBack) }
             )
+        }
         }
     }
     SettingsScreenDialogs(bindings, pages)
@@ -137,18 +138,11 @@ private fun ProvideSettingsPageLocals(navigation: SettingsNavigationState, conte
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 @NonRestartableComposable
-private fun SettingsHome(
-    navigation: SettingsNavigationState,
-    environment: AppSettingsHostEnvironment,
-    showHomeTitleBar: Boolean
-) {
+private fun SettingsHome(navigation: SettingsNavigationState, environment: AppSettingsHostEnvironment) {
     MiuixSettingsHomeScaffold(
         listState = navigation.homeListState,
         topAppBarState = navigation.homeTopAppBarState,
         title = { SettingsHomeTitle(environment) },
-        showTitleBar = showHomeTitleBar,
-        compactTitle = { BydSettingsCompactTitle() },
-        compactActions = { BydSettingsThemeToggle(environment) },
         content = settingsHomeContent(navigation)
     )
 }
@@ -175,8 +169,7 @@ private fun SettingsDetail(
     navigation: SettingsNavigationState,
     environment: AppSettingsHostEnvironment,
     pages: SettingsDetailPages,
-    onBack: () -> Unit,
-    showHomeTitleBar: Boolean
+    onBack: () -> Unit
 ) {
     val content = settingsDetailContent(pages, NeriDesign.isClean)
     MiuixSettingsResponsiveDetailScaffold(
@@ -191,9 +184,6 @@ private fun SettingsDetail(
         homeTopAppBarState = navigation.homeTopAppBarState,
         homeTitle = { SettingsHomeTitle(environment) },
         homeContent = settingsHomeContent(navigation),
-        showHomeTitleBar = showHomeTitleBar,
-        homeCompactTitle = { BydSettingsCompactTitle() },
-        homeCompactActions = { BydSettingsThemeToggle(environment) },
         detailContent = content,
         detailListStates = navigation.detailListStates,
         detailTopAppBarStates = navigation.detailTopAppBarStates,

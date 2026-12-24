@@ -15,6 +15,7 @@ import moe.ouom.neriplayer.core.di.AppContainer
 import moe.ouom.neriplayer.data.settings.SettingsRepository
 import moe.ouom.neriplayer.navigation.Destinations
 import moe.ouom.neriplayer.ui.debug.appDebugCrashActionOwner
+import moe.ouom.neriplayer.ui.byd.BydContentChromeProvider
 import moe.ouom.neriplayer.ui.navigation.AppNavigationSceneRenderer
 import moe.ouom.neriplayer.ui.navigation.MainTabReselectEffect
 import moe.ouom.neriplayer.ui.navigation.MainTabReselectRequests
@@ -80,8 +81,6 @@ internal fun AppMainTabRoute(
             showRadarCard = prefs.showHomeRadarCard,
             showRecommendedCard = prefs.showHomeRecommendedCard,
             showBilibiliCard = prefs.showHomeBilibiliCard,
-            showHomeGreeting = prefs.showHomeGreeting,
-            showHomeTitleBar = prefs.showHomeTitleBar,
             homeUsageEntries = home.usageSnapshot.entries,
             homeUsageLoaded = home.usageSnapshot.isLoaded,
             offlineMode = offlineMode,
@@ -112,7 +111,6 @@ internal fun AppMainTabRoute(
             onBiliUploaderClick = detail::navigateToBiliUploader,
             offlineMode = offlineMode,
             onSongClick = playback::playSongsAndOpenNowPlaying,
-            showTitleBar = prefs.showHomeTitleBar,
             onSongClickWithSourceRoute = playback::playSongsAndOpenNowPlaying,
             neteasePlaylistSourceRoute = ::neteasePlaylistSourceRoute,
             onSongPlayPreservingQueue =
@@ -148,7 +146,6 @@ internal fun AppMainTabRoute(
                 },
                 reselectRequests = mainTabReselectDispatcher.requestsFor(Destinations.Library.route),
                 offlineMode = offlineMode,
-                showTitleBar = prefs.showHomeTitleBar,
                 coherentFeedbackEnabled = coherentFeedbackEnabled,
                 renderScene = { sceneMotion, sceneDepth, sceneContent ->
                     navigationSceneRenderer.RenderMainTabNavigationScene(sceneMotion, sceneDepth, sceneContent)
@@ -198,6 +195,10 @@ internal fun AppMainTabRoute(
             composeResources = composeResources
         )
     }
+    BydContentChromeProvider(
+        showTitleBar = prefs.showHomeTitleBar,
+        showHomeGreeting = prefs.showHomeGreeting
+    ) {
     selectMainTabRouteContent(
         route = route,
         home = homeContent,
@@ -206,6 +207,7 @@ internal fun AppMainTabRoute(
         settings = settingsContent,
         debug = debugContent
     )?.invoke()
+    }
 }
 
 /** 调试标签页：调试入口列表，仅开发者模式可见 */

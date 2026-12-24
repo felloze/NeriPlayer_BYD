@@ -17,7 +17,6 @@ import androidx.compose.material.icons.outlined.Extension
 import androidx.compose.material.icons.outlined.History
 import androidx.compose.material.icons.outlined.LiveTv
 import androidx.compose.material.icons.outlined.Radar
-import androidx.compose.material.icons.outlined.Schedule
 import androidx.compose.material.icons.outlined.Star
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItem
@@ -59,6 +58,7 @@ import moe.ouom.neriplayer.ui.playback.visual.mod.modIconVector
 import moe.ouom.neriplayer.ui.screen.mod.source.installedMods
 import moe.ouom.neriplayer.ui.screen.tab.home.HomeModSection
 import moe.ouom.neriplayer.ui.screen.tab.home.rememberHiddenHomeMods
+import moe.ouom.neriplayer.ui.byd.BydHomeGreetingRow
 import moe.ouom.neriplayer.ui.screen.tab.home.rememberHomeModSections
 import moe.ouom.neriplayer.ui.screen.tab.settings.home.internationalHomeSectionTitles
 import moe.ouom.neriplayer.ui.screen.tab.settings.home.internationalHomeFeedKindTitles
@@ -181,12 +181,9 @@ internal fun SettingsPersonalizationHomeCard(
             HomeSectionSettingsRow(layout, index, id, isDragging, actions)
         }
 
-        HomeHeaderDisplaySwitch(
-            title = stringResource(CoreCommonR.string.settings_home_greeting_visible),
-            icon = Icons.Outlined.Schedule,
+        BydHomeGreetingRow(
             checked = state.showHomeGreeting,
-            onCheckedChange = actions::setHomeGreetingVisible,
-            targetId = "setting:home_greeting_visible"
+            onCheckedChange = actions::setHomeGreetingVisible
         )
 
         HomeHiddenNotice(homeStartAvailable)
@@ -301,44 +298,6 @@ private fun HomeSubSectionList(parentId: String, sections: HomeSubSections, acti
             }
         }
     }
-}
-
-@Composable
-private fun HomeHeaderDisplaySwitch(
-    title: String,
-    icon: ImageVector,
-    checked: Boolean,
-    onCheckedChange: (Boolean) -> Unit,
-    targetId: String
-) {
-    ListItem(
-        modifier = Modifier
-            .settingsHighlightTarget(targetId)
-            .settingsItemClickable { onCheckedChange(!checked) },
-        leadingContent = {
-            Icon(
-                imageVector = icon,
-                contentDescription = null,
-                modifier = Modifier.size(24.dp),
-                tint = MaterialTheme.colorScheme.onSurface
-            )
-        },
-        headlineContent = {
-            Text(
-                title,
-                style = MaterialTheme.typography.bodyMedium,
-                color = if (checked) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant
-            )
-        },
-        trailingContent = {
-            MiuixSettingsSwitch(
-                checked = checked,
-                onCheckedChange = onCheckedChange,
-                modifier = Modifier.semantics { contentDescription = title }
-            )
-        },
-        colors = ListItemDefaults.colors(containerColor = Color.Transparent)
-    )
 }
 
 @Composable

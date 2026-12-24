@@ -182,7 +182,6 @@ internal fun ExploreHostScreen(
     onOpenYouTubeCreator: (YouTubeMusicCreatorSummary) -> Unit,
     onBiliUploaderClick: (BiliUploaderSummary) -> Unit,
     offlineMode: Boolean = false,
-    showTitleBar: Boolean = true,
     onSongClick: (List<SongItem>, Int) -> Unit = { _, _ -> },
     onSongClickWithSourceRoute: (List<SongItem>, Int, String?) -> Unit = { songs, index, _ ->
         onSongClick(songs, index)
@@ -348,7 +347,6 @@ internal fun ExploreHostScreen(
                                     serverScrollContextKey = it
                                 },
                                 offlineMode = offlineMode,
-                                showTitleBar = showTitleBar,
                                 onOpenAccounts = onOpenAccounts,
                                 onPlay = { pl ->
                                     if (selected != null) return@ExploreScreen

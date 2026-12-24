@@ -31,15 +31,10 @@ import moe.ouom.neriplayer.ui.theme.neriRoundedShape
 import android.content.Context
 import androidx.compose.foundation.interaction.DragInteraction
 import androidx.compose.foundation.ExperimentalFoundationApi
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.pager.PagerState
@@ -53,6 +48,10 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import moe.ouom.neriplayer.ui.component.common.keepPagerOnTabAcrossReorder
+import moe.ouom.neriplayer.ui.byd.BydLibraryCompactTopActions
+import moe.ouom.neriplayer.ui.byd.LocalBydContentChrome
+import moe.ouom.neriplayer.ui.byd.bydNestedScroll
+import moe.ouom.neriplayer.ui.byd.bydStatusBarsPaddingWhen
 import moe.ouom.neriplayer.ui.component.navigation.NeriLargeTopAppBar
 import moe.ouom.neriplayer.ui.component.navigation.useCompactHeader
 import androidx.compose.material3.MaterialTheme
@@ -130,46 +129,6 @@ import moe.ouom.neriplayer.ui.screen.mod.source.rememberModTabStates
 
 internal const val NETEASE_CATEGORY_PLAYLIST = 0
 internal const val NETEASE_CATEGORY_ALBUM = 1
-
-private val LibraryCompactTopBarHeight = 48.dp
-
-@Composable
-private fun RowScope.LibraryTopBarActions(
-    onOpenStats: () -> Unit,
-    onOpenRecent: () -> Unit
-) {
-    HapticIconButton(onClick = onOpenStats) {
-        Icon(
-            Icons.Filled.BarChart,
-            contentDescription = stringResource(AppR.string.stats_title)
-        )
-    }
-    HapticIconButton(onClick = onOpenRecent) {
-        Icon(
-            Icons.Outlined.History,
-            contentDescription = stringResource(CoreCommonR.string.library_recent_played)
-        )
-    }
-}
-
-@Composable
-private fun LibraryCompactTopActions(
-    onOpenStats: () -> Unit,
-    onOpenRecent: () -> Unit
-) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .height(LibraryCompactTopBarHeight)
-            .padding(horizontal = 12.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.End
-    ) {
-        ModBarButtons(ModBars.LIBRARY)
-        LibraryTopBarActions(onOpenStats = onOpenStats, onOpenRecent = onOpenRecent)
-    }
-}
-
 internal const val FAVORITE_CATEGORY_PLAYLIST = 0
 internal const val FAVORITE_CATEGORY_ARTIST = 1
 internal const val FAVORITE_CATEGORY_HOT = 2
@@ -359,7 +318,6 @@ fun LibraryScreen(
     onOpenRecent: () -> Unit = {},
     onOpenStats: () -> Unit = {},
     offlineMode: Boolean = false,
-    showTitleBar: Boolean = true,
     reselectRequests: MainTabReselectRequests? = null
 ) {
     val vm: LibraryViewModel = viewModel()
@@ -433,6 +391,7 @@ fun LibraryScreen(
     val isTabletLayout = windowWidthDp >= 720.dp
     val pageHorizontalPadding = if (isTabletLayout) 28.dp else 0.dp
     val headerGap = if (useCompactHeader()) 0.dp else 12.dp
+    val showTitleBar = LocalBydContentChrome.current.showTitleBar
 
     LibraryPagerTabSync(pagerState, tabOrder, initialTab, onTabChange)
 
@@ -440,32 +399,30 @@ fun LibraryScreen(
     Column(
         Modifier
             .fillMaxSize()
-            .then(if (showTitleBar) Modifier else Modifier.statusBarsPadding())
-            .then(
-                if (showTitleBar) {
-                    Modifier.nestedScroll(scrollBehavior.nestedScrollConnection)
-                } else {
-                    Modifier
-                }
-            ),
+            .bydStatusBarsPaddingWhen(showTitleBar)
+            .bydNestedScroll(showTitleBar, scrollBehavior.nestedScrollConnection),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        if (showTitleBar) {
-            NeriLargeTopAppBar(
-                title = { Text(stringResource(CoreCommonR.string.library_title)) },
-                modifier = Modifier.scrollToTopOnTitleBarTap(scrollLibraryToTop),
-                scrollBehavior = scrollBehavior,
-                actions = {
-                    ModBarButtons(ModBars.LIBRARY)
-                    LibraryTopBarActions(onOpenStats = onOpenStats, onOpenRecent = onOpenRecent)
+        if (showTitleBar) NeriLargeTopAppBar(
+            title = { Text(stringResource(CoreCommonR.string.library_title)) },
+            modifier = Modifier.scrollToTopOnTitleBarTap(scrollLibraryToTop),
+            scrollBehavior = scrollBehavior,
+            actions = {
+                ModBarButtons(ModBars.LIBRARY)
+                HapticIconButton(onClick = onOpenStats) {
+                    Icon(
+                        Icons.Filled.BarChart,
+                        contentDescription = stringResource(AppR.string.stats_title)
+                    )
                 }
-            )
-        } else {
-            LibraryCompactTopActions(
-                onOpenStats = onOpenStats,
-                onOpenRecent = onOpenRecent
-            )
-        }
+                HapticIconButton(onClick = onOpenRecent) {
+                    Icon(
+                        Icons.Outlined.History,
+                        contentDescription = stringResource(CoreCommonR.string.library_recent_played)
+                    )
+                }
+            }
+        ) else BydLibraryCompactTopActions(onOpenStats = onOpenStats, onOpenRecent = onOpenRecent)
 
         Card(
             shape = neriRoundedShape(16.dp),

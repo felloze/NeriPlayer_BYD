@@ -81,14 +81,12 @@ internal fun HomeTitleBar(
         scrollBehavior = scrollBehavior,
         windowInsets = WindowInsets(0)
     )
-    if (showGreeting) {
-        // 大标题始终靠左，问候跟着它，超宽窗口里也不单独居中
-        HomeGreetingLine(
-            text = rememberHomeGreeting(),
-            collapsedFraction = { state.collapsedFraction },
-            modifier = Modifier.padding(horizontal = inset)
-        )
-    }
+    // 大标题始终靠左，问候跟着它，超宽窗口里也不单独居中
+    if (showGreeting) HomeGreetingLine(
+        text = rememberHomeGreeting(),
+        collapsedFraction = { state.collapsedFraction },
+        modifier = Modifier.padding(horizontal = inset)
+    )
 }
 
 /** 每次打开应用随机选一句，转屏时不换 */
