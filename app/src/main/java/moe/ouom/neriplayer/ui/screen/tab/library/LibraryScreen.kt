@@ -182,6 +182,7 @@ private fun LibraryCompactTopActions(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.End
     ) {
+        ModBarButtons(ModBars.LIBRARY)
         LibraryTopBarActions(onOpenStats = onOpenStats, onOpenRecent = onOpenRecent)
     }
 }

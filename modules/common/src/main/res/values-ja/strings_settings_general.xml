@@ -48,6 +48,10 @@
     <string name="settings_home_card_netease_trending">急上昇とチャート</string>
     <string name="settings_home_card_netease_radar">レーダー</string>
     <string name="settings_home_card_netease_recommended">おすすめプレイリスト</string>
+    <string name="settings_home_greeting_visible">ホームのあいさつと日付を表示</string>
+    <string name="settings_home_greeting_visible_desc">タイトルバーの下に挨拶と日付を表示します。オフにすると上部のスペースを節約できます。</string>
+    <string name="settings_home_title_bar_visible">上部のタイトルバーを表示</string>
+    <string name="settings_home_title_bar_visible_desc">ホーム、探索、ライブラリ、設定の大きなタイトルバーを非表示にして上部の空白を減らします。ホームは引っ張って更新に切り替わり、ライブラリと設定はクイック操作ボタンを維持します。</string>
     <string name="settings_personalization_start_section">起動と入力</string>
     <string name="settings_personalization_start_section_desc">起動時の画面とキーボードの動作を設定します。</string>
     <string name="settings_personalization_home_section">ホームの項目</string>
@@ -419,5 +423,5 @@
     <string name="settings_android13_required">Android 13以降が必要</string>
     <string name="settings_build_uuid">ビルドUUID</string>
     <string name="settings_version_debug_suffix">デバッグモード</string>
-    <string name="settings_github_repo_url">github.com/cwuom/NeriPlayer</string>
+    <string name="settings_github_repo_url">github.com/felloze/NeriPlayer_BYD</string>
 </resources>

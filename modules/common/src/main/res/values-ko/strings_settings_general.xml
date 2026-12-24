@@ -48,6 +48,10 @@
     <string name="settings_home_card_netease_trending">급상승 및 차트</string>
     <string name="settings_home_card_netease_radar">레이더</string>
     <string name="settings_home_card_netease_recommended">추천 재생목록</string>
+    <string name="settings_home_greeting_visible">홈 인사말 및 날짜 표시</string>
+    <string name="settings_home_greeting_visible_desc">제목 표시줄 아래에 인사말과 날짜를 표시합니다. 끄면 상단 공간을 절약할 수 있습니다.</string>
+    <string name="settings_home_title_bar_visible">상단 제목 표시줄 표시</string>
+    <string name="settings_home_title_bar_visible_desc">홈, 탐색, 라이브러리, 설정의 큰 제목 표시줄을 숨겨 상단 공간을 줄입니다. 홈은 당겨서 새로고침으로 전환되고, 라이브러리와 설정은 빠른 작업 버튼을 유지합니다.</string>
     <string name="settings_personalization_start_section">시작 및 입력</string>
     <string name="settings_personalization_start_section_desc">기본 시작 화면과 키보드 동작을 설정합니다.</string>
     <string name="settings_personalization_home_section">홈 섹션</string>
@@ -419,5 +423,5 @@
     <string name="settings_android13_required">Android 13 이상 필요</string>
     <string name="settings_build_uuid">빌드 UUID</string>
     <string name="settings_version_debug_suffix">디버그 모드</string>
-    <string name="settings_github_repo_url">github.com/cwuom/NeriPlayer</string>
+    <string name="settings_github_repo_url">github.com/felloze/NeriPlayer_BYD</string>
 </resources>

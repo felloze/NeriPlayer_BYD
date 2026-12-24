@@ -48,6 +48,10 @@
     <string name="settings_home_card_netease_trending">Тренды и чарты</string>
     <string name="settings_home_card_netease_radar">Радар</string>
     <string name="settings_home_card_netease_recommended">Рекомендуемые плейлисты</string>
+    <string name="settings_home_greeting_visible">Показывать приветствие и дату на главной</string>
+    <string name="settings_home_greeting_visible_desc">Показывает приветствие и дату под строкой заголовка. Отключите, чтобы сэкономить место сверху.</string>
+    <string name="settings_home_title_bar_visible">Показывать верхнюю строку заголовка</string>
+    <string name="settings_home_title_bar_visible_desc">Скрывает большие строки заголовка на главной, в обзоре, медиатеке и настройках, чтобы уменьшить пустое место сверху. Главная переходит на обновление свайпом; медиатека и настройки сохраняют кнопки быстрых действий.</string>
     <string name="settings_personalization_start_section">Запуск и ввод</string>
     <string name="settings_personalization_start_section_desc">Стартовый экран и поведение клавиатуры.</string>
     <string name="settings_personalization_home_section">Разделы главной</string>
@@ -422,5 +426,5 @@
     <string name="settings_android13_required">Нужен Android 13+</string>
     <string name="settings_build_uuid">UUID сборки</string>
     <string name="settings_version_debug_suffix">РЕЖИМ ОТЛАДКИ</string>
-    <string name="settings_github_repo_url">github.com/cwuom/NeriPlayer</string>
+    <string name="settings_github_repo_url">github.com/felloze/NeriPlayer_BYD</string>
 </resources>

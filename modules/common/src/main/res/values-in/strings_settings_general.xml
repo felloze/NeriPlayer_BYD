@@ -48,6 +48,10 @@
     <string name="settings_home_card_netease_trending">Tren dan tangga lagu</string>
     <string name="settings_home_card_netease_radar">Radar</string>
     <string name="settings_home_card_netease_recommended">Playlist rekomendasi</string>
+    <string name="settings_home_greeting_visible">Tampilkan Sapaan dan Tanggal di Beranda</string>
+    <string name="settings_home_greeting_visible_desc">Tampilkan sapaan dan tanggal di bawah bilah judul. Matikan untuk menghemat ruang atas.</string>
+    <string name="settings_home_title_bar_visible">Tampilkan Bilah Judul Atas</string>
+    <string name="settings_home_title_bar_visible_desc">Sembunyikan bilah judul besar di Beranda, Jelajahi, Pustaka, dan Setelan untuk mengurangi ruang atas. Beranda beralih ke tarik untuk menyegarkan; Pustaka dan Setelan tetap memakai tombol aksi cepat.</string>
     <string name="settings_personalization_start_section">Awal dan input</string>
     <string name="settings_personalization_start_section_desc">Atur halaman masuk default dan perilaku keyboard.</string>
     <string name="settings_personalization_home_section">Bagian Beranda</string>
@@ -419,5 +423,5 @@
     <string name="settings_android13_required">Perlu Android 13+</string>
     <string name="settings_build_uuid">UUID build</string>
     <string name="settings_version_debug_suffix">MODE DEBUG</string>
-    <string name="settings_github_repo_url">github.com/cwuom/NeriPlayer</string>
+    <string name="settings_github_repo_url">github.com/felloze/NeriPlayer_BYD</string>
 </resources>
