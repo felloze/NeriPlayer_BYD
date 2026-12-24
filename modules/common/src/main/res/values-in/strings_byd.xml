@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- BYD fork strings kept in a fork-owned file to avoid conflicts with upstream settings strings -->
+    <string name="settings_home_greeting_visible">Tampilkan Sapaan dan Tanggal di Beranda</string>
+    <string name="settings_home_greeting_visible_desc">Tampilkan sapaan dan tanggal di bawah bilah judul. Matikan untuk menghemat ruang atas.</string>
+    <string name="settings_home_title_bar_visible">Tampilkan Bilah Judul Atas</string>
+    <string name="settings_home_title_bar_visible_desc">Sembunyikan bilah judul besar di Beranda, Jelajahi, Pustaka, dan Setelan untuk mengurangi ruang atas. Beranda beralih ke tarik untuk menyegarkan; Pustaka dan Setelan tetap memakai tombol aksi cepat.</string>
+</resources>

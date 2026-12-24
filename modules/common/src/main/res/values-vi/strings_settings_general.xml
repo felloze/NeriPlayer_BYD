@@ -48,10 +48,6 @@
     <string name="settings_home_card_netease_trending">Thịnh hành và BXH</string>
     <string name="settings_home_card_netease_radar">Radar</string>
     <string name="settings_home_card_netease_recommended">Danh sách phát đề xuất</string>
-    <string name="settings_home_greeting_visible">Hiển thị lời chào và ngày ở Trang chủ</string>
-    <string name="settings_home_greeting_visible_desc">Hiển thị lời chào và ngày dưới thanh tiêu đề. Tắt để tiết kiệm không gian phía trên.</string>
-    <string name="settings_home_title_bar_visible">Hiển thị thanh tiêu đề trên cùng</string>
-    <string name="settings_home_title_bar_visible_desc">Ẩn các thanh tiêu đề lớn ở Trang chủ, Khám phá, Thư viện và Cài đặt để giảm khoảng trống phía trên. Trang chủ chuyển sang kéo để làm mới; Thư viện và Cài đặt vẫn giữ các nút thao tác nhanh.</string>
     <string name="settings_personalization_start_section">Khởi động và nhập liệu</string>
     <string name="settings_personalization_start_section_desc">Đặt trang vào mặc định và cách dùng bàn phím.</string>
     <string name="settings_personalization_home_section">Mục Trang chủ</string>
@@ -423,5 +419,5 @@
     <string name="settings_android13_required">Cần Android 13+</string>
     <string name="settings_build_uuid">UUID bản dựng</string>
     <string name="settings_version_debug_suffix">CHẾ ĐỘ GỠ LỖI</string>
-    <string name="settings_github_repo_url">github.com/felloze/NeriPlayer_BYD</string>
+    <string name="settings_github_repo_url">github.com/cwuom/NeriPlayer</string>
 </resources>

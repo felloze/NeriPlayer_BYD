@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- BYD fork strings kept in a fork-owned file to avoid conflicts with upstream settings strings -->
+    <string name="settings_home_greeting_visible">홈 인사말 및 날짜 표시</string>
+    <string name="settings_home_greeting_visible_desc">제목 표시줄 아래에 인사말과 날짜를 표시합니다. 끄면 상단 공간을 절약할 수 있습니다.</string>
+    <string name="settings_home_title_bar_visible">상단 제목 표시줄 표시</string>
+    <string name="settings_home_title_bar_visible_desc">홈, 탐색, 라이브러리, 설정의 큰 제목 표시줄을 숨겨 상단 공간을 줄입니다. 홈은 당겨서 새로고침으로 전환되고, 라이브러리와 설정은 빠른 작업 버튼을 유지합니다.</string>
+</resources>

@@ -48,10 +48,6 @@
     <string name="settings_home_card_netease_trending">Tendencias y tops</string>
     <string name="settings_home_card_netease_radar">Radar</string>
     <string name="settings_home_card_netease_recommended">Listas recomendadas</string>
-    <string name="settings_home_greeting_visible">Mostrar saludo y fecha en Inicio</string>
-    <string name="settings_home_greeting_visible_desc">Muestra el saludo y la fecha bajo la barra de título. Desactívalo para ahorrar espacio arriba.</string>
-    <string name="settings_home_title_bar_visible">Mostrar barra de título superior</string>
-    <string name="settings_home_title_bar_visible_desc">Oculta las barras de título grandes en Inicio, Explorar, Biblioteca y Ajustes para reducir el espacio superior. Inicio pasa a deslizar para actualizar; Biblioteca y Ajustes conservan sus botones de acción rápida.</string>
     <string name="settings_personalization_start_section">Inicio y entrada</string>
     <string name="settings_personalization_start_section_desc">Define la pantalla inicial y el teclado.</string>
     <string name="settings_personalization_home_section">Secciones de Inicio</string>
@@ -424,5 +420,5 @@
     <string name="settings_android13_required">Requiere Android 13+</string>
     <string name="settings_build_uuid">UUID de compilación</string>
     <string name="settings_version_debug_suffix">MODO DEPURACIÓN</string>
-    <string name="settings_github_repo_url">github.com/felloze/NeriPlayer_BYD</string>
+    <string name="settings_github_repo_url">github.com/cwuom/NeriPlayer</string>
 </resources>

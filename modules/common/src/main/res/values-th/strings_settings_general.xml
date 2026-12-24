@@ -48,10 +48,6 @@
     <string name="settings_home_card_netease_trending">มาแรงและชาร์ต</string>
     <string name="settings_home_card_netease_radar">เรดาร์</string>
     <string name="settings_home_card_netease_recommended">เพลย์ลิสต์แนะนำ</string>
-    <string name="settings_home_greeting_visible">แสดงคำทักทายและวันที่ในหน้าหลัก</string>
-    <string name="settings_home_greeting_visible_desc">แสดงคำทักทายและวันที่ใต้แถบชื่อเรื่อง ปิดเพื่อประหยัดพื้นที่ด้านบน</string>
-    <string name="settings_home_title_bar_visible">แสดงแถบชื่อเรื่องด้านบน</string>
-    <string name="settings_home_title_bar_visible_desc">ซ่อนแถบชื่อเรื่องขนาดใหญ่ในหน้าหลัก สำรวจ คลังสื่อ และการตั้งค่า เพื่อลดพื้นที่ด้านบน หน้าหลักจะเปลี่ยนเป็นดึงลงเพื่อรีเฟรช ส่วนคลังสื่อและการตั้งค่ายังคงปุ่มลัดไว้</string>
     <string name="settings_personalization_start_section">การเริ่มต้นและการป้อน</string>
     <string name="settings_personalization_start_section_desc">ตั้งหน้าเริ่มต้นและพฤติกรรมแป้นพิมพ์</string>
     <string name="settings_personalization_home_section">ส่วนในหน้าแรก</string>
@@ -423,5 +419,5 @@
     <string name="settings_android13_required">ต้องใช้ Android 13 ขึ้นไป</string>
     <string name="settings_build_uuid">UUID ของบิลด์</string>
     <string name="settings_version_debug_suffix">โหมดดีบัก</string>
-    <string name="settings_github_repo_url">github.com/felloze/NeriPlayer_BYD</string>
+    <string name="settings_github_repo_url">github.com/cwuom/NeriPlayer</string>
 </resources>

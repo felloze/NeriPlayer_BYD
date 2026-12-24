@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- BYD fork strings kept in a fork-owned file to avoid conflicts with upstream settings strings -->
+    <string name="settings_home_greeting_visible">ホームのあいさつと日付を表示</string>
+    <string name="settings_home_greeting_visible_desc">タイトルバーの下に挨拶と日付を表示します。オフにすると上部のスペースを節約できます。</string>
+    <string name="settings_home_title_bar_visible">上部のタイトルバーを表示</string>
+    <string name="settings_home_title_bar_visible_desc">ホーム、探索、ライブラリ、設定の大きなタイトルバーを非表示にして上部の空白を減らします。ホームは引っ張って更新に切り替わり、ライブラリと設定はクイック操作ボタンを維持します。</string>
+</resources>

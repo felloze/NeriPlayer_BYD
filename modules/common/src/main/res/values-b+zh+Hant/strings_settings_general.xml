@@ -48,10 +48,6 @@
     <string name="settings_home_card_netease_trending">熱度與榜單</string>
     <string name="settings_home_card_netease_radar">雷達</string>
     <string name="settings_home_card_netease_recommended">推薦播放清單</string>
-    <string name="settings_home_greeting_visible">顯示首頁問候與日期</string>
-    <string name="settings_home_greeting_visible_desc">顯示標題列下方的問候語和日期；關閉後頂部更緊湊</string>
-    <string name="settings_home_title_bar_visible">顯示頂部標題列</string>
-    <string name="settings_home_title_bar_visible_desc">關閉後隱藏首頁、探索、媒體庫和設定首頁的大標題列以減少頂部空白；首頁改為下拉重新整理，媒體庫與設定保留快捷按鈕</string>
     <string name="settings_personalization_start_section">啟動與輸入</string>
     <string name="settings_personalization_start_section_desc">設定預設入口和鍵盤彈出</string>
     <string name="settings_personalization_home_section">首頁區塊</string>
@@ -423,5 +419,5 @@
     <string name="settings_android13_required">需要 Android 13+</string>
     <string name="settings_build_uuid">建置 UUID</string>
     <string name="settings_version_debug_suffix">偵錯模式</string>
-    <string name="settings_github_repo_url">github.com/felloze/NeriPlayer_BYD</string>
+    <string name="settings_github_repo_url">github.com/cwuom/NeriPlayer</string>
 </resources>

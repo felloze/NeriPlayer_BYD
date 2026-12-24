@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- BYD fork strings kept in a fork-owned file to avoid conflicts with upstream settings strings -->
+    <string name="settings_home_greeting_visible">Mostrar saudação e data na Início</string>
+    <string name="settings_home_greeting_visible_desc">Mostra a saudação e a data abaixo da barra de título. Desative para economizar espaço no topo.</string>
+    <string name="settings_home_title_bar_visible">Mostrar barra de título superior</string>
+    <string name="settings_home_title_bar_visible_desc">Oculta as barras de título grandes em Início, Explorar, Biblioteca e Configurações para reduzir o espaço no topo. Início passa a puxar para atualizar; Biblioteca e Configurações mantêm os botões de ação rápida.</string>
+</resources>

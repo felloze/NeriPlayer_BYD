@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- BYD fork strings kept in a fork-owned file to avoid conflicts with upstream settings strings -->
+    <string name="settings_home_greeting_visible">Ana sayfada selamlama ve tarihi göster</string>
+    <string name="settings_home_greeting_visible_desc">Başlık çubuğunun altında selamlama ve tarihi gösterir. Üstte yer kazanmak için kapatın.</string>
+    <string name="settings_home_title_bar_visible">Üst başlık çubuğunu göster</string>
+    <string name="settings_home_title_bar_visible_desc">Üstteki boşluğu azaltmak için Ana Sayfa, Keşfet, Kitaplık ve Ayarlar ekranlarındaki büyük başlık çubuklarını gizler. Ana Sayfa yenilemek için aşağı çekmeye geçer; Kitaplık ve Ayarlar hızlı işlem düğmelerini korur.</string>
+</resources>

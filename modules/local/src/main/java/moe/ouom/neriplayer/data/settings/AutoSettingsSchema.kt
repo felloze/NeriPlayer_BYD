@@ -725,11 +725,12 @@ object AutoSettingsSchema {
         )
         val modSourceOrder = autoSetting(titleRes = CoreCommonR.string.mod_source)
 
+        // BYD fork settings: high order keeps clear of upstream additions; keep this block at the end
         @AutoSetting(
             key = "home_greeting_visible",
             type = SettingValueType.Boolean,
             defaultBoolean = true,
-            order = 84,
+            order = 900,
             ui = SettingUiType.Custom
         )
         val homeGreetingVisible = autoSetting(
@@ -741,7 +742,7 @@ object AutoSettingsSchema {
             key = "home_title_bar_visible",
             type = SettingValueType.Boolean,
             defaultBoolean = true,
-            order = 85,
+            order = 901,
             ui = SettingUiType.Custom
         )
         val homeTitleBarVisible = autoSetting(

@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- BYD fork strings kept in a fork-owned file to avoid conflicts with upstream settings strings -->
+    <string name="settings_home_greeting_visible">Show Home Greeting and Date</string>
+    <string name="settings_home_greeting_visible_desc">Show the greeting and date under the title bar. Turn off to save top space.</string>
+    <string name="settings_home_title_bar_visible">Show Top Title Bar</string>
+    <string name="settings_home_title_bar_visible_desc">Hide the large title bars on Home, Explore, Library, and Settings to reduce top space. Home switches to pull-to-refresh; Library and Settings keep their quick action buttons.</string>
+</resources>

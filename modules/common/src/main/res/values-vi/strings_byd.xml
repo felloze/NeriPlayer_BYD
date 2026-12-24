@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- BYD fork strings kept in a fork-owned file to avoid conflicts with upstream settings strings -->
+    <string name="settings_home_greeting_visible">Hiển thị lời chào và ngày ở Trang chủ</string>
+    <string name="settings_home_greeting_visible_desc">Hiển thị lời chào và ngày dưới thanh tiêu đề. Tắt để tiết kiệm không gian phía trên.</string>
+    <string name="settings_home_title_bar_visible">Hiển thị thanh tiêu đề trên cùng</string>
+    <string name="settings_home_title_bar_visible_desc">Ẩn các thanh tiêu đề lớn ở Trang chủ, Khám phá, Thư viện và Cài đặt để giảm khoảng trống phía trên. Trang chủ chuyển sang kéo để làm mới; Thư viện và Cài đặt vẫn giữ các nút thao tác nhanh.</string>
+</resources>

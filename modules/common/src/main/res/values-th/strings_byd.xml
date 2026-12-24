@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- BYD fork strings kept in a fork-owned file to avoid conflicts with upstream settings strings -->
+    <string name="settings_home_greeting_visible">แสดงคำทักทายและวันที่ในหน้าหลัก</string>
+    <string name="settings_home_greeting_visible_desc">แสดงคำทักทายและวันที่ใต้แถบชื่อเรื่อง ปิดเพื่อประหยัดพื้นที่ด้านบน</string>
+    <string name="settings_home_title_bar_visible">แสดงแถบชื่อเรื่องด้านบน</string>
+    <string name="settings_home_title_bar_visible_desc">ซ่อนแถบชื่อเรื่องขนาดใหญ่ในหน้าหลัก สำรวจ คลังสื่อ และการตั้งค่า เพื่อลดพื้นที่ด้านบน หน้าหลักจะเปลี่ยนเป็นดึงลงเพื่อรีเฟรช ส่วนคลังสื่อและการตั้งค่ายังคงปุ่มลัดไว้</string>
+</resources>

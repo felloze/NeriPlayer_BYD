@@ -95,6 +95,7 @@ import moe.ouom.neriplayer.util.format.convertTimestampToDate
 
 internal object NeriPlayerLinks {
     const val REPOSITORY = "https://github.com/felloze/NeriPlayer_BYD"
+    const val REPOSITORY_DISPLAY = "github.com/felloze/NeriPlayer_BYD"
     const val RELEASES = "$REPOSITORY/releases"
     const val ISSUES = "$REPOSITORY/issues"
     const val LICENSE = "$REPOSITORY/blob/byd/LICENSE"
@@ -246,7 +247,7 @@ private fun SettingsAboutProjectRows(actions: SettingsAboutActions) {
         glyphKey = "about_source_code",
         icon = Icons.Outlined.Code,
         title = stringResource(R.string.about_source_code),
-        supporting = stringResource(CoreCommonR.string.settings_github_repo_url),
+        supporting = NeriPlayerLinks.REPOSITORY_DISPLAY,
         external = true,
         onClick = { actions.onOpenUrl(NeriPlayerLinks.REPOSITORY) }
     )

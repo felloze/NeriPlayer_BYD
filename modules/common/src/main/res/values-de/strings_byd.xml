@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- BYD fork strings kept in a fork-owned file to avoid conflicts with upstream settings strings -->
+    <string name="settings_home_greeting_visible">Begrüßung und Datum auf der Startseite anzeigen</string>
+    <string name="settings_home_greeting_visible_desc">Zeigt Begrüßung und Datum unter der Titelleiste. Zum Sparen von Platz oben ausschalten.</string>
+    <string name="settings_home_title_bar_visible">Obere Titelleiste anzeigen</string>
+    <string name="settings_home_title_bar_visible_desc">Blendet die großen Titelleisten auf Startseite, Entdecken, Mediathek und Einstellungen aus, um Platz oben zu sparen. Die Startseite wechselt zum Herunterziehen zum Aktualisieren; Mediathek und Einstellungen behalten ihre Schnellaktionen.</string>
+</resources>

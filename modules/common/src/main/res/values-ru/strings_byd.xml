@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- BYD fork strings kept in a fork-owned file to avoid conflicts with upstream settings strings -->
+    <string name="settings_home_greeting_visible">Показывать приветствие и дату на главной</string>
+    <string name="settings_home_greeting_visible_desc">Показывает приветствие и дату под строкой заголовка. Отключите, чтобы сэкономить место сверху.</string>
+    <string name="settings_home_title_bar_visible">Показывать верхнюю строку заголовка</string>
+    <string name="settings_home_title_bar_visible_desc">Скрывает большие строки заголовка на главной, в обзоре, медиатеке и настройках, чтобы уменьшить пустое место сверху. Главная переходит на обновление свайпом; медиатека и настройки сохраняют кнопки быстрых действий.</string>
+</resources>

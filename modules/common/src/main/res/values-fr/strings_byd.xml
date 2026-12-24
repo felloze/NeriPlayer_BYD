@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- BYD fork strings kept in a fork-owned file to avoid conflicts with upstream settings strings -->
+    <string name="settings_home_greeting_visible">Afficher le message de bienvenue et la date</string>
+    <string name="settings_home_greeting_visible_desc">Affiche le message de bienvenue et la date sous la barre de titre. Désactivez cette option pour gagner de la place en haut.</string>
+    <string name="settings_home_title_bar_visible">Afficher la barre de titre supérieure</string>
+    <string name="settings_home_title_bar_visible_desc">Masque les grandes barres de titre sur Accueil, Explorer, Bibliothèque et Paramètres pour réduire la place en haut. Accueil passe au tirer pour actualiser ; Bibliothèque et Paramètres gardent leurs boutons d\'action rapide.</string>
+</resources>
