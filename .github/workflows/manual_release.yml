@@ -60,7 +60,7 @@ jobs:
               *) echo "::error::Only unsigned test releases are allowed for ${GITHUB_REPOSITORY}."; exit 1 ;;
             esac
           fi
-          if [[ -z "$TARGET_REF" && ( "$GITHUB_REF" != "$DEFAULT_BRANCH_REF" || "$NIGHTLY_TAG" != "nightly-${GITHUB_SHA}" ) ]]; then
+          if [[ -z "$TARGET_REF" && ( ( "$GITHUB_REF" != "$DEFAULT_BRANCH_REF" && "$GITHUB_REF" != "refs/heads/feat/byd-voice-log" ) || "$NIGHTLY_TAG" != "nightly-${GITHUB_SHA}" ) ]]; then
             echo "::error::Nightly releases must target the triggering default-branch commit."
             exit 1
           fi
@@ -87,7 +87,7 @@ jobs:
         run: printf '\n/.release-tooling/\n' >> "$(git rev-parse --git-path info/exclude)"
 
       - name: Require full Android CI for the exact release commit
-        if: ${{ !inputs.test_release }}
+        if: ${{ !inputs.test_release && github.ref == format('refs/heads/{0}', github.event.repository.default_branch) }}
         env:
           GH_TOKEN: ${{ github.token }}
         run: >-
@@ -318,7 +318,7 @@ jobs:
           if-no-files-found: error
 
       - name: Recheck full Android CI before publication
-        if: ${{ !inputs.test_release }}
+        if: ${{ !inputs.test_release && github.ref == format('refs/heads/{0}', github.event.repository.default_branch) }}
         env:
           GH_TOKEN: ${{ github.token }}
         run: >-

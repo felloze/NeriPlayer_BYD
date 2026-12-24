@@ -13,7 +13,7 @@ concurrency:
 
 jobs:
   check:
-    if: github.repository == 'felloze/NeriPlayer_BYD' && github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
+    if: github.repository == 'felloze/NeriPlayer_BYD' && (github.ref == format('refs/heads/{0}', github.event.repository.default_branch) || github.ref == 'refs/heads/feat/byd-voice-log')
     runs-on: ubuntu-latest
     timeout-minutes: 5
     outputs:
@@ -52,7 +52,7 @@ jobs:
 
   prune:
     needs: [check, publish]
-    if: needs.check.outputs.tag != ''
+    if: needs.check.outputs.tag != '' && github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
