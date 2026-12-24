@@ -6,7 +6,6 @@ import android.content.Intent
 import android.content.ServiceConnection
 import android.os.IBinder
 import android.os.Parcel
-import moe.ouom.neriplayer.common.logging.NPLogger
 
 private val bydRegistrarLock = Any()
 private var bydServiceConnection: BydServiceConnection? = null
@@ -18,6 +17,7 @@ private var bydServiceConnection: BydServiceConnection? = null
 internal object BydVoiceRegistrar {
     fun ensureRegistered(context: Context) {
         val appContext = context.applicationContext
+        BydVoiceLog.attach(appContext)
         BydVoiceListenerBinder.attachContext(appContext)
         synchronized(bydRegistrarLock) {
             if (bydServiceConnection != null) return
@@ -32,7 +32,7 @@ internal object BydVoiceRegistrar {
             if (bound) {
                 bydServiceConnection = conn
             } else {
-                NPLogger.d(BydVoiceProtocol.TAG, "BYD voice service not available or bind rejected")
+                BydVoiceLog.d(BydVoiceProtocol.TAG, "BYD voice service not available or bind rejected")
             }
         }
     }
@@ -51,7 +51,7 @@ private class BydServiceConnection(private val context: Context) : ServiceConnec
             data.writeIntArray(mediaTypes)
             data.writeStrongBinder(BydVoiceListenerBinder)
         }
-        NPLogger.i(
+        BydVoiceLog.i(
             BydVoiceProtocol.TAG,
             "BYD media registration sent: package=$packageName mediaType=${BydVoiceProtocol.MEDIA_TYPE} success=$success"
         )
@@ -83,7 +83,7 @@ private class BydServiceConnection(private val context: Context) : ServiceConnec
             if (ok) reply.readException()
             ok
         } catch (error: Throwable) {
-            NPLogger.w(BydVoiceProtocol.TAG, "BYD AIDL transaction $code failed", error)
+            BydVoiceLog.w(BydVoiceProtocol.TAG, "BYD AIDL transaction $code failed", error)
             false
         } finally {
             data.recycle()

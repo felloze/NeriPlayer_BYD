@@ -5,7 +5,6 @@ import android.os.Binder
 import android.os.IBinder
 import android.os.Parcel
 import java.util.concurrent.atomic.AtomicReference
-import moe.ouom.neriplayer.common.logging.NPLogger
 
 /**
  * App 侧 IBydMediaListener 实现。BYD 服务注册时会传入该 Binder：
@@ -17,6 +16,7 @@ internal object BydVoiceListenerBinder : Binder() {
 
     fun attachContext(context: Context) {
         appContextRef.set(context.applicationContext)
+        BydVoiceLog.attach(context)
     }
 
     fun clearRemoteCallback() {
@@ -47,7 +47,7 @@ internal object BydVoiceListenerBinder : Binder() {
                         deliverBinderResult(context, resultJson)
                     }
                 } else {
-                    NPLogger.w(BydVoiceProtocol.TAG, "listener call without context: kind=$kind method=$method")
+                    BydVoiceLog.w(BydVoiceProtocol.TAG, "listener call without context: kind=$kind method=$method")
                 }
                 return true
             }

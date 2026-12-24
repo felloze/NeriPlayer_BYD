@@ -3,6 +3,7 @@ package moe.ouom.neriplayer.ui.byd
 import androidx.compose.runtime.Composable
 import moe.ouom.neriplayer.data.settings.generated.AutoSettingsKeys
 import moe.ouom.neriplayer.data.settings.generated.AutoSettingsMetadata
+import moe.ouom.neriplayer.ui.byd.logs.BydVoiceLogEntryCard
 import moe.ouom.neriplayer.ui.screen.tab.settings.cards.SettingsCardContent
 import moe.ouom.neriplayer.ui.screen.tab.settings.miuix.MiuixSettingsSwitch
 import moe.ouom.neriplayer.ui.screen.tab.settings.page.SettingsCard
@@ -20,7 +21,8 @@ internal val BydSettingsCardContents: Map<SettingsCard, SettingsCardContent> = m
             checked = context.bindings.state.other.homeCards.showHomeTitleBar,
             onCheckedChange = context.bindings.homeActions::setHomeTitleBarVisible
         )
-    }
+    },
+    SettingsCard.BydVoiceLogs to { BydVoiceLogEntryCard() }
 )
 
 @Composable

@@ -11,7 +11,6 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import moe.ouom.neriplayer.NeriPlayerApplication
-import moe.ouom.neriplayer.common.logging.NPLogger
 import moe.ouom.neriplayer.core.di.AppContainer
 import moe.ouom.neriplayer.core.player.PlayerManager
 import moe.ouom.neriplayer.core.roaming.NeteaseRoaming
@@ -263,7 +262,7 @@ internal object BydVoiceController {
         method: String,
         param: String
     ): String {
-        NPLogger.i(TAG, "request kind=$kind method=$method param=${param.take(500)}")
+        BydVoiceLog.i(TAG, "request kind=$kind method=$method param=${param.take(500)}")
         ensureAppReady(context)
         val result = when (kind) {
             BydVoiceKind.CONTROL -> handleControl(context, method, param)
@@ -279,9 +278,9 @@ internal object BydVoiceController {
         val code = json?.optInt("code", -1) ?: -1
         val msg = json?.optString("msg").orEmpty()
         if (code == BydVoiceProtocol.CODE_SUCCESS) {
-            NPLogger.i(TAG, "result method=$method code=$code msg=${msg.take(120)}")
+            BydVoiceLog.i(TAG, "result method=$method code=$code msg=${msg.take(120)}")
         } else {
-            NPLogger.w(TAG, "result method=$method code=$code msg=${msg.take(200)}")
+            BydVoiceLog.w(TAG, "result method=$method code=$code msg=${msg.take(200)}")
         }
     }
 
@@ -289,21 +288,21 @@ internal object BydVoiceController {
         if (AppContainer.isInitialized()) return
         val app = context.applicationContext as? NeriPlayerApplication ?: return
         runCatching { app.initializeNormalComponents() }
-            .onFailure { NPLogger.w(TAG, "initialize app components failed", it) }
+            .onFailure { BydVoiceLog.w(TAG, "initialize app components failed", it) }
     }
 
     private suspend fun ensurePlayerReady(context: Context) {
         if (PlayerManager.isPlayerInitialized()) return
         val app = context.applicationContext as? Application ?: return
         runCatching { PlayerPreloadedInitializer(app).initialize() }
-            .onFailure { NPLogger.w(TAG, "player initialization failed", it) }
+            .onFailure { BydVoiceLog.w(TAG, "player initialization failed", it) }
         var waitedMs = 0
         while (!PlayerManager.isPlayerInitialized() && waitedMs < 5_000) {
             delay(50)
             waitedMs += 50
         }
         if (!PlayerManager.isPlayerInitialized()) {
-            NPLogger.w(TAG, "player still not initialized after wait=${waitedMs}ms")
+            BydVoiceLog.w(TAG, "player still not initialized after wait=${waitedMs}ms")
         }
     }
 
@@ -421,7 +420,7 @@ internal object BydVoiceController {
         } catch (error: CancellationException) {
             throw error
         } catch (error: Throwable) {
-            NPLogger.w(TAG, "control failed: method=$method", error)
+            BydVoiceLog.w(TAG, "control failed: method=$method", error)
             BydVoiceProtocol.resultJson(method, BydVoiceProtocol.CODE_EXECUTION_FAILED, error.message)
         }
     }
@@ -550,14 +549,14 @@ internal object BydVoiceController {
             if (error.code == NETEASE_CODE_REQUIRES_LOGIN) {
                 return BydVoiceProtocol.resultJson(method, BydVoiceProtocol.CODE_NOT_LOGGED_IN)
             }
-            NPLogger.w(TAG, "daily recommend load failed: code=${error.code}", error)
+            BydVoiceLog.w(TAG, "daily recommend load failed: code=${error.code}", error)
             return BydVoiceProtocol.resultJson(
                 method,
                 BydVoiceProtocol.CODE_EXECUTION_FAILED,
                 error.message
             )
         } catch (error: Throwable) {
-            NPLogger.w(TAG, "daily recommend load failed", error)
+            BydVoiceLog.w(TAG, "daily recommend load failed", error)
             return BydVoiceProtocol.resultJson(
                 method,
                 BydVoiceProtocol.CODE_NETWORK_UNAVAILABLE,
@@ -567,7 +566,7 @@ internal object BydVoiceController {
         if (songs.isEmpty()) {
             return BydVoiceProtocol.resultJson(method, BydVoiceProtocol.CODE_NO_DATA)
         }
-        NPLogger.i(TAG, "daily recommend play songs=${songs.size}")
+        BydVoiceLog.i(TAG, "daily recommend play songs=${songs.size}")
         return try {
             withContext(Dispatchers.Main.immediate) {
                 ensurePlayerReady(context)
@@ -577,7 +576,7 @@ internal object BydVoiceController {
         } catch (error: CancellationException) {
             throw error
         } catch (error: Throwable) {
-            NPLogger.w(TAG, "daily recommend play failed", error)
+            BydVoiceLog.w(TAG, "daily recommend play failed", error)
             BydVoiceProtocol.resultJson(method, BydVoiceProtocol.CODE_EXECUTION_FAILED, error.message)
         }
     }
@@ -595,7 +594,7 @@ internal object BydVoiceController {
             }
             val state = settled ?: station.state.value
             if (state.mode != null || state.starting) {
-                NPLogger.i(TAG, "private roaming started mode=${state.mode?.id}")
+                BydVoiceLog.i(TAG, "private roaming started mode=${state.mode?.id}")
                 BydVoiceProtocol.resultJson(method, BydVoiceProtocol.CODE_SUCCESS)
             } else {
                 BydVoiceProtocol.resultJson(
@@ -607,7 +606,7 @@ internal object BydVoiceController {
         } catch (error: CancellationException) {
             throw error
         } catch (error: Throwable) {
-            NPLogger.w(TAG, "private roaming failed", error)
+            BydVoiceLog.w(TAG, "private roaming failed", error)
             BydVoiceProtocol.resultJson(method, BydVoiceProtocol.CODE_EXECUTION_FAILED, error.message)
         }
     }
@@ -629,14 +628,14 @@ internal object BydVoiceController {
             if (error.code == NETEASE_CODE_REQUIRES_LOGIN) {
                 return BydVoiceProtocol.resultJson(method, BydVoiceProtocol.CODE_NOT_LOGGED_IN)
             }
-            NPLogger.w(TAG, "personal radar load failed: code=${error.code}", error)
+            BydVoiceLog.w(TAG, "personal radar load failed: code=${error.code}", error)
             return BydVoiceProtocol.resultJson(
                 method,
                 BydVoiceProtocol.CODE_EXECUTION_FAILED,
                 error.message
             )
         } catch (error: Throwable) {
-            NPLogger.w(TAG, "personal radar load failed", error)
+            BydVoiceLog.w(TAG, "personal radar load failed", error)
             return BydVoiceProtocol.resultJson(
                 method,
                 BydVoiceProtocol.CODE_NETWORK_UNAVAILABLE,
@@ -851,7 +850,7 @@ internal object BydVoiceController {
             return playRecommendationTarget(context, method, target)
         }
         resolveArtistRequestName(request)?.let { artistName ->
-            NPLogger.i(TAG, "resolved artist request: name=$artistName")
+            BydVoiceLog.i(TAG, "resolved artist request: name=$artistName")
             return playArtistByName(context, method, artistName)
         }
         val candidates = searchAny(request.keyword)
@@ -876,7 +875,7 @@ internal object BydVoiceController {
             resolveNeteaseArtist(request.keyword.trim(), exactOnly = true)?.let { artist ->
                 val songs = loadNeteaseArtistSongs(artist.id)
                 if (songs.isNotEmpty()) {
-                    NPLogger.i(TAG, "keyword matched artist: name=${artist.name}, songs=${songs.size}")
+                    BydVoiceLog.i(TAG, "keyword matched artist: name=${artist.name}, songs=${songs.size}")
                     return playSongsWithResult(context, method, songs, "artist=${artist.name}/${artist.id}")
                 }
             }
@@ -887,7 +886,7 @@ internal object BydVoiceController {
             .filter { it.source == MusicPlatform.CLOUD_MUSIC && it.id != chosen.id }
             .map { it.toNeteaseSongItem() }
         val queue = buildBydVoiceSongQueue(selectedSong, artistSongs, otherSongs)
-        NPLogger.i(
+        BydVoiceLog.i(
             TAG,
             "search play queue: query=${request.keyword}, selected=${chosen.songName}/${chosen.singer}, " +
                 "artistSongs=${artistSongs.size}, total=${queue.size}"
@@ -921,7 +920,7 @@ internal object BydVoiceController {
         if (artist != null) {
             val songs = loadNeteaseArtistSongs(artist.id)
             if (songs.isNotEmpty()) {
-                NPLogger.i(TAG, "artist play: request=$artistName, resolved=${artist.name}/${artist.id}, songs=${songs.size}")
+                BydVoiceLog.i(TAG, "artist play: request=$artistName, resolved=${artist.name}/${artist.id}, songs=${songs.size}")
                 return playSongsWithResult(context, method, songs, "artist=${artist.name}/${artist.id}")
             }
         }
@@ -936,7 +935,7 @@ internal object BydVoiceController {
             selected = ordered.first().toNeteaseSongItem(),
             otherCandidates = ordered.drop(1).map { it.toNeteaseSongItem() }
         )
-        NPLogger.i(TAG, "artist fallback search: request=$artistName, total=${queue.size}")
+        BydVoiceLog.i(TAG, "artist fallback search: request=$artistName, total=${queue.size}")
         return playSongsWithResult(context, method, queue, "artistFallback=$artistName")
     }
 
@@ -1028,12 +1027,12 @@ internal object BydVoiceController {
                 ensurePlayerReady(context)
                 PlayerManager.playPlaylist(songs, 0, PlaybackCommandSource.LOCAL)
             }
-            NPLogger.i(TAG, "play queue success: songs=${songs.size}, $label")
+            BydVoiceLog.i(TAG, "play queue success: songs=${songs.size}, $label")
             BydVoiceProtocol.resultJson(method, BydVoiceProtocol.CODE_SUCCESS)
         } catch (error: CancellationException) {
             throw error
         } catch (error: Throwable) {
-            NPLogger.w(TAG, "play queue failed: $label", error)
+            BydVoiceLog.w(TAG, "play queue failed: $label", error)
             BydVoiceProtocol.resultJson(method, BydVoiceProtocol.CODE_EXECUTION_FAILED, error.message)
         }
     }
@@ -1044,7 +1043,7 @@ internal object BydVoiceController {
         } catch (error: CancellationException) {
             throw error
         } catch (error: Throwable) {
-            NPLogger.w(TAG, "$label failed", error)
+            BydVoiceLog.w(TAG, "$label failed", error)
             null
         }
 
@@ -1133,14 +1132,14 @@ internal object BydVoiceController {
         val cloud = searchCloud(keyword)
         if (cloud.isNotEmpty()) return cloud
         return runCatching { AppContainer.searchManager.search(keyword, MusicPlatform.QQ_MUSIC) }
-            .onFailure { NPLogger.w(TAG, "QQ search failed: $keyword", it) }
+            .onFailure { BydVoiceLog.w(TAG, "QQ search failed: $keyword", it) }
             .getOrDefault(emptyList())
     }
 
     private suspend fun searchCloud(keyword: String): List<SongSearchInfo> {
         if (keyword.isBlank()) return emptyList()
         return runCatching { AppContainer.searchManager.search(keyword, MusicPlatform.CLOUD_MUSIC) }
-            .onFailure { NPLogger.w(TAG, "cloud search failed: $keyword", it) }
+            .onFailure { BydVoiceLog.w(TAG, "cloud search failed: $keyword", it) }
             .getOrDefault(emptyList())
     }
 

@@ -202,7 +202,10 @@ internal enum class SettingsCard(val page: SettingsPage, vararg rows: String) {
     LanguageDiscovery(Language, "manual:youtube_content_hide_explicit", "manual:youtube_content_hide_videos"),
 
     UpdateOptions(AppUpdate, "app_update_check_enabled", "app_update_channel", "app_update_delta_enabled"),
-    AboutBuild(About, "manual:about_debug", "manual:about_app_icon");
+    AboutBuild(About, "manual:about_debug", "manual:about_app_icon"),
+
+    // BYD fork：语音控制日志入口，位于通用页末尾
+    BydVoiceLogs(General, "manual:byd_voice_logs");
 
     val targets: List<String> = rows.map { if (':' in it) it else "setting:$it" }
 }

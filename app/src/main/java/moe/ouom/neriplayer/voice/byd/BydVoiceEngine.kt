@@ -7,7 +7,6 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
-import moe.ouom.neriplayer.common.logging.NPLogger
 
 internal object BydVoiceEngine {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
@@ -34,12 +33,12 @@ internal object BydVoiceEngine {
                     enqueueBroadcast(appContext, BydVoiceKind.QUERY, method, param, onComplete)
                 }
                 else -> {
-                    NPLogger.d(BydVoiceProtocol.TAG, "ignore BYD broadcast action=$action")
+                    BydVoiceLog.d(BydVoiceProtocol.TAG, "ignore BYD broadcast action=$action")
                     onComplete()
                 }
             }
         } catch (error: Throwable) {
-            NPLogger.w(BydVoiceProtocol.TAG, "handle BYD broadcast failed", error)
+            BydVoiceLog.w(BydVoiceProtocol.TAG, "handle BYD broadcast failed", error)
             onComplete()
         }
     }
@@ -71,7 +70,7 @@ internal object BydVoiceEngine {
         onComplete: () -> Unit
     ) {
         if (method.isBlank()) {
-            NPLogger.w(BydVoiceProtocol.TAG, "drop BYD $kind request with empty method")
+            BydVoiceLog.w(BydVoiceProtocol.TAG, "drop BYD $kind request with empty method")
             onComplete()
             return
         }
@@ -95,7 +94,7 @@ internal object BydVoiceEngine {
     } catch (error: CancellationException) {
         throw error
     } catch (error: Throwable) {
-        NPLogger.w(BydVoiceProtocol.TAG, "BYD $kind/$method failed", error)
+        BydVoiceLog.w(BydVoiceProtocol.TAG, "BYD $kind/$method failed", error)
         BydVoiceProtocol.resultJson(method, BydVoiceProtocol.CODE_EXECUTION_FAILED, error.message)
     }
 }
