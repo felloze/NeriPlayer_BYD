@@ -1,8 +1,7 @@
 name: NeriPlayer Nightly Release
 
 on:
-  schedule:
-    - cron: '0 14 * * *' # 22:00 UTC+8
+  # 定时夜间构建已停用；如需手动触发可使用 workflow_dispatch
   workflow_dispatch:
 
 permissions:
