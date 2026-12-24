@@ -10,6 +10,7 @@ import moe.ouom.neriplayer.data.model.SongItem
 import moe.ouom.neriplayer.mod.audio.ModSongs
 import moe.ouom.neriplayer.mod.manifest.ModIcon
 import moe.ouom.neriplayer.mod.manifest.ModPageTarget
+import moe.ouom.neriplayer.mod.pack.PackedPictures
 import moe.ouom.neriplayer.mod.page.BlockFields.Companion.LONG_CHARS
 import moe.ouom.neriplayer.mod.store.InstalledMod
 
@@ -188,8 +189,8 @@ internal class BlockReader(
 
     fun picture(value: JsonElement?): String? {
         val url = (value as? JsonPrimitive)?.contentOrNull?.takeIf(String::isNotEmpty) ?: return null
-        val allowed = ModSongs.usableCover(mod, JsonObject(mapOf("coverUrl" to value)))
-        if (allowed == null) note("a picture was left out, its host has to be listed in @permission network: ${url.take(MAX_URL_CHARS)}")
+        val allowed = PackedPictures.addressOf(mod, url) ?: ModSongs.usableCover(mod, JsonObject(mapOf("coverUrl" to value)))
+        if (allowed == null) note("a picture was left out. Its host has to be listed in @permission network, or its path in the package has to be right: ${url.take(MAX_URL_CHARS)}")
         return allowed
     }
 
@@ -270,7 +271,7 @@ private fun contentKinds() = mapOf(
     "heading" to BlockKind({ HeadingBlock(it) }) { old, new ->
         old.copy(
             text = new.text("text", old.text), detail = new.text("detail", old.detail), button = oneButton(new, old.button),
-            sticky = new.flag("sticky", old.sticky)
+            sticky = new.flag("sticky", old.sticky), action = action(new, old.action)
         )
     },
     "text" to BlockKind({ TextBlock(it) }) { old, new -> textBlock(old, new) },
@@ -306,7 +307,8 @@ private fun listKinds() = mapOf(
     "songs" to BlockKind({ SongsBlock(it) }) { old, new ->
         old.copy(
             items = songItems(new, old.items), numbered = new.flag("numbered", old.numbered, empty = true),
-            action = action(new, old.action), paging = paging(new, old.paging), rows = rowCount(new, old.rows, 0)
+            action = action(new, old.action), paging = paging(new, old.paging), rows = rowCount(new, old.rows, 0),
+            paged = new.flag("paged", old.paged)
         )
     },
     "covers" to coverKind("covers"),

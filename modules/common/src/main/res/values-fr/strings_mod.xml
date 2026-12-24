@@ -14,7 +14,7 @@
     <string name="mod_install_file">Depuis un fichier</string>
     <string name="mod_install_url">Depuis un lien</string>
     <string name="mod_status_halted">Arrêté après des échecs répétés</string>
-    <string name="mod_halted_message">Ce mod a plusieurs fois dépassé le délai ou utilisé trop de mémoire et a été arrêté : %1$s</string>
+    <string name="mod_halted_message">Ce mod a échoué plusieurs fois et a été désactivé : %1$s</string>
     <string name="mod_kind_lx">Source LX Music</string>
     <string name="mod_not_installed">Ce mod n’est plus installé</string>
     <string name="mod_settings_title">Paramètres du mod</string>
@@ -62,7 +62,7 @@
     <string name="mod_action_update">Mettre à jour</string>
     <string name="mod_installed">« %1$s » installé</string>
     <string name="mod_installed_with_error">« %1$s » a été installé, mais son exécution a échoué. Consultez son journal pour en savoir plus</string>
-    <string name="mod_url_hint">Saisissez un lien https vers le fichier du script. Ses autorisations s’affichent d’abord et rien ne s’exécute avant votre confirmation</string>
+    <string name="mod_url_hint">Saisissez un lien https vers un mod, en ZIP ou en fichier .js. Ses autorisations s’affichent d’abord et rien ne s’exécute avant votre confirmation</string>
     <string name="mod_url_load">Charger</string>
     <string name="mod_url_must_be_https">Seuls les liens https sont pris en charge</string>
     <string name="mod_load_failed">Impossible de terminer : %1$s</string>

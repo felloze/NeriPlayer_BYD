@@ -23,6 +23,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -41,13 +42,15 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import moe.ouom.neriplayer.common.R as CoreCommonR
 import moe.ouom.neriplayer.core.di.AppContainer
+import moe.ouom.neriplayer.core.mod.ModPageLink
+import moe.ouom.neriplayer.mod.page.ModBars
 import moe.ouom.neriplayer.ui.component.common.ReorderableTabSlot
 import moe.ouom.neriplayer.ui.component.common.rememberTabReorderState
 import moe.ouom.neriplayer.ui.component.control.LinearProgressIndicator
 import moe.ouom.neriplayer.ui.haptic.HapticIconButton
 import moe.ouom.neriplayer.ui.navigation.LocalMiniPlayerHeight
-import moe.ouom.neriplayer.ui.screen.mod.ModAvatar
 import moe.ouom.neriplayer.ui.screen.mod.account.ModAccountRow
+import moe.ouom.neriplayer.ui.screen.mod.account.ModSourceFace
 import moe.ouom.neriplayer.ui.screen.mod.account.ModLoginDialog
 import moe.ouom.neriplayer.ui.screen.mod.page.ModPagePane
 import moe.ouom.neriplayer.ui.screen.mod.page.PageActions
@@ -60,6 +63,7 @@ import moe.ouom.neriplayer.ui.screen.mod.source.saved.playlistGroups
 import moe.ouom.neriplayer.ui.screen.mod.source.saved.rememberModShelf
 import moe.ouom.neriplayer.ui.screen.tab.explore.ExploreSearchContentMaxWidth
 import moe.ouom.neriplayer.ui.screen.tab.explore.ExploreTagChip
+import moe.ouom.neriplayer.ui.screen.tab.explore.LocalShelfRows
 import moe.ouom.neriplayer.ui.screen.tab.explore.exploreCenteredMaxWidth
 import moe.ouom.neriplayer.ui.screen.tab.library.LibraryPullToRefresh
 import moe.ouom.neriplayer.ui.theme.LocalHasCustomBackground
@@ -84,7 +88,9 @@ internal fun ModExploreTab(
     val sources = rememberModTab(tab, *ModExploreMethods) ?: return
     val searching = query.isNotBlank()
     val look = ModPaneLook(
-        headerPadding, library = false, Modifier.exploreCenteredMaxWidth(ExploreSearchContentMaxWidth), active, state.takeUnless { searching }
+        headerPadding, library = false, Modifier.exploreCenteredMaxWidth(ExploreSearchContentMaxWidth), active, state.takeUnless { searching },
+        // 输入了关键词就看音源搜到的，自己不会搜的还是那一页
+        pageOf = { source -> source.pageAt(ModBars.EXPLORE_TAB).takeUnless { searching && source.supports("search") } }
     )
     ModSourcePane(sources, state.list, rows, vm, look) { source ->
         when {
@@ -108,25 +114,33 @@ internal fun ModLibraryTab(
     val sources = rememberModTab(tab, *ModLibraryMethods) ?: return
     val rows = remember(offlineMode) { ModSongRows({ false }, false, offlineMode) { _, _, _ -> error("library tab only lists playlists") } }
     val shelf = rememberModShelf()
-    val look = ModPaneLook(ModHeaderPadding, library = true, shelf = shelf)
-    if (sources.first().page != null) return ModSourcePane(sources, listState, rows, vm, look) { null }
+    val look = ModPaneLook(ModHeaderPadding, library = true, shelf = shelf, canPull = canPull, pageOf = { it.pageAt(ModBars.LIBRARY_TAB) })
+    ModSourcePane(sources, listState, rows, vm, look, shelf::requestOf)
+}
+
+/** 媒体库里能下拉刷新，刷新的是正在看的那一份：音源的内容，或者模组自己的页面 */
+@Composable
+private fun ModPull(look: ModPaneLook, vm: ModBrowseViewModel, page: ModPageViewModel?, content: @Composable () -> Unit) {
+    if (!look.library) return content()
     val state by vm.state.collectAsStateWithLifecycle()
     var pulled by remember { mutableStateOf(false) }
     LaunchedEffect(state.loading) { if (!state.loading) pulled = false }
-    LibraryPullToRefresh(pulled && state.loading, canPull, onRefresh = { pulled = true; vm.refresh() }) {
-        ModSourcePane(sources, listState, rows, vm, look, shelf::requestOf)
-    }
+    val refresh = page?.let { it::refresh } ?: { pulled = true; vm.refresh() }
+    LibraryPullToRefresh(page?.pulling ?: (pulled && state.loading), look.canPull, onRefresh = refresh, content)
 }
 
 /**
  * [library] 是媒体库那一页，能新建歌单，没登录时也提醒。[active] 为 false 时左右滑动才露出一部分
  *
- * [tags] 不为空时在标题那一行选分类
+ * [tags] 不为空时在标题那一行选分类，[pageOf] 说现在这个来源是不是由模组自己的页面来画
  */
 private class ModPaneLook(
     val headerPadding: Dp, val library: Boolean, val modifier: Modifier = Modifier, val active: Boolean = true, val tags: ModTabState? = null,
-    val shelf: ModShelf? = null
-)
+    val shelf: ModShelf? = null, val canPull: Boolean = false, val pageOf: (ModSourceEntry) -> ModPageLink?
+) {
+    /** 媒体库里只能漫游的音源没有别的可列，也就不用说没有内容 */
+    fun lists(request: ModBrowseRequest?): Boolean = request != null || !library
+}
 
 @Composable
 private fun ModSourcePane(
@@ -139,17 +153,33 @@ private fun ModSourcePane(
 ) {
     var selectedId by rememberSaveable { mutableStateOf<String?>(null) }
     val selected = sources.firstOrNull { it.id == selectedId } ?: sources.firstOrNull() ?: return
-    val page = selected.page?.let { rememberModPage(it, look.active) }
-    var shownId by rememberSaveable { mutableStateOf(selected.id) }
-    LaunchedEffect(selected.id) {
-        // 几个来源共用一个滚动位置，换了来源就从头看起
-        if (shownId != selected.id) listState.scrollToItem(0)
-        shownId = selected.id
+    val page = look.pageOf(selected)?.let { rememberModPage(it, look.active, shownMods) }
+    val shown = if (page == null) selected.id else "${selected.id}#page"
+    var shownId by rememberSaveable { mutableStateOf(shown) }
+    LaunchedEffect(shown) {
+        // 几个来源共用一个滚动位置，换了来源，或者在页面和搜索结果之间来回时就从头看起
+        if (shownId != shown) listState.scrollToItem(0)
+        shownId = shown
     }
-    Column(look.modifier.fillMaxSize()) {
+    ModPull(look, vm, page) { Column(look.modifier.fillMaxSize()) {
         ModSourceHeader(sources, selected, look, page, onSelect = { selectedId = it.id }, onRefresh = page?.let { it::refresh } ?: vm::refresh)
-        if (page != null) ModPagePane(page, listState, rows.offlineMode, Modifier.weight(1f), refreshing = page.pulling)
-        else ModSourceContent(selected, listState, rows, vm, look, request)
+        if (page != null) {
+            // 换了账号，或者在应用里改了这个平台的歌单，由页面自己重新载入
+            RetryAfterLogin(selected, page::retry)
+            ModSourceLoginNotice(selected, look.library)
+            ModPagePane(page, listState, rows.offlineMode, Modifier.weight(1f), refreshing = page.pulling)
+        } else CompositionLocalProvider(LocalShelfRows provides look.library) { ModSourceContent(selected, listState, rows, vm, look, request) }
+    } }
+}
+
+/** 登录过期后脚本自己续好了，刚才没取到的再取一次。用户重新登录过的算换了账号，那边会自己从头载入 */
+@Composable
+private fun RetryAfterLogin(source: ModSourceEntry, retry: () -> Unit) {
+    var expiredFor by rememberSaveable(source.id) { mutableStateOf<String?>(null) }
+    LaunchedEffect(source.id, source.login, source.owner) {
+        val expired = source.login == ModSourceLogin.Expired
+        if (!expired && expiredFor == source.owner) retry()
+        expiredFor = source.owner.takeIf { expired }
     }
 }
 
@@ -164,21 +194,14 @@ private fun ColumnScope.ModSourceContent(
     request: (ModSourceEntry) -> ModBrowseRequest?
 ) {
     val wanted = request(selected)
-    LaunchedEffect(wanted) {
+    // 登录或退出后，原来的歌单和推荐都不再属于这个账号，更新模组后也要重新取
+    LaunchedEffect(wanted, selected.owner) {
         val changed = vm.state.value.request != null && vm.state.value.request != wanted
-        vm.show(wanted)
+        vm.show(wanted, selected.owner)
         if (changed) listState.scrollToItem(0)
     }
-    var shownAccount by rememberSaveable(selected.id) { mutableStateOf(selected.account) }
-    var wasExpired by rememberSaveable(selected.id) { mutableStateOf(false) }
-    LaunchedEffect(selected.id, selected.account, selected.login) {
-        // 登录或退出后，原来的歌单和推荐都不再属于这个账号。重新登录好了，刚才没取到的也再取一次
-        val expired = selected.login == ModSourceLogin.Expired
-        if (shownAccount != selected.account || wasExpired && !expired) vm.refresh()
-        shownAccount = selected.account
-        wasExpired = expired
-    }
-    val state by vm.state.collectAsStateWithLifecycle()
+    RetryAfterLogin(selected, vm::refresh)
+    val state = vm.shownTo(selected.owner)
     val opener = rememberModOpener()
     ModSourceLoginNotice(selected, look.library)
     look.shelf?.let { ModShelfTabs(selected, it) }
@@ -196,17 +219,17 @@ private fun ColumnScope.ModSourceContent(
             modItems(only.items, rows, opener)
         }
         if (look.library) modShelfItems(selected, state, rows.offlineMode, opener) else modItems(state.items, rows, opener)
-        modFooter(state, vm, modEmptyMessage(wanted))
+        if (look.lists(wanted)) modFooter(state, vm, modEmptyMessage(wanted))
     }
 }
 
 /** 媒体库里账号的内容：私人电台、按组排的歌单，或者收藏的专辑和歌手 */
 private fun LazyListScope.modShelfItems(source: ModSourceEntry, state: ModBrowseState, offlineMode: Boolean, opener: ModOpener) {
     if (state.request == ModShelf.firstOf(source)) item(key = "radio", contentType = "mod:radio") {
-        ModRadioRow(AppContainer.mods, source.id, offlineMode)
+        ModRadioRow(shownMods, source.id, offlineMode)
     }
     playlistGroups(state.playlists).forEachIndexed { index, (group, playlists) ->
-        modGroupTitle(group, first = index == 0)
+        modGroupTitle(group, playlists.size, first = index == 0)
         modPlaylists(group, playlists, offlineMode, opener)
     }
     modTargets(state.targets, offlineMode, opener::target)
@@ -230,7 +253,7 @@ private fun ModSourceHeader(
     Modifier.padding(start = look.headerPadding, end = look.headerPadding - 12.dp), verticalAlignment = Alignment.CenterVertically
 ) {
     if (sources.size > 1) ModSourceChips(sources, selected, onSelect, Modifier.weight(1f))
-    else if (look.tags != null && selected.tags.isNotEmpty()) ModTagChips(selected, look.tags, Modifier.weight(1f))
+    else if (page == null && look.tags != null && selected.tags.isNotEmpty()) ModTagChips(selected, look.tags, Modifier.weight(1f))
     else Text(
         selected.account ?: selected.name,
         Modifier.weight(1f),
@@ -260,9 +283,9 @@ private fun ModSourceHeader(
 @Composable
 private fun ModSourceLoginNotice(source: ModSourceEntry, library: Boolean) {
     if (source.login == ModSourceLogin.NotNeeded || source.login == ModSourceLogin.Missing && !library) return
-    val mod = AppContainer.mods.manager.find(source.id) ?: return
+    val mod = shownMods.manager.find(source.id) ?: return
     var signingIn by rememberSaveable(source.id) { mutableStateOf(false) }
-    ModAccountRow(mod, { ModAvatar(mod.id, source.name, 40.dp) }, onLogin = { signingIn = true })
+    ModAccountRow(mod, { ModSourceFace(mod, 40.dp) }, onLogin = { signingIn = true })
     if (signingIn) ModLoginDialog(mod) { signingIn = false }
 }
 

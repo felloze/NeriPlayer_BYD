@@ -14,7 +14,7 @@
     <string name="mod_install_file">从文件安装</string>
     <string name="mod_install_url">从链接安装</string>
     <string name="mod_status_halted">多次出错，已自动停用</string>
-    <string name="mod_halted_message">这个模组多次超时或占用过多内存，已自动停用：%1$s</string>
+    <string name="mod_halted_message">这个模组多次出错，已自动停用：%1$s</string>
     <string name="mod_kind_lx">洛雪音源</string>
     <string name="mod_not_installed">这个模组已经卸载</string>
     <string name="mod_settings_title">模组设置</string>
@@ -62,7 +62,7 @@
     <string name="mod_action_update">更新</string>
     <string name="mod_installed">「%1$s」已安装</string>
     <string name="mod_installed_with_error">「%1$s」已安装，但运行时出错，可以在日志里查看原因</string>
-    <string name="mod_url_hint">填写脚本文件的 https 链接。加载后会先显示它需要的权限，不会直接运行</string>
+    <string name="mod_url_hint">填写模组的 https 链接，ZIP 或 .js 文件都可以。加载后会先显示它需要的权限，不会直接运行</string>
     <string name="mod_url_load">加载</string>
     <string name="mod_url_must_be_https">只支持 https 开头的链接</string>
     <string name="mod_load_failed">没能完成：%1$s</string>

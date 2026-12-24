@@ -40,6 +40,8 @@ import moe.ouom.neriplayer.mod.broker.ModPlatforms
 import moe.ouom.neriplayer.mod.broker.ModPlayer
 import moe.ouom.neriplayer.mod.broker.ModPlayerState
 import moe.ouom.neriplayer.mod.broker.ModQueue
+import moe.ouom.neriplayer.mod.broker.ModRadioPhase
+import moe.ouom.neriplayer.mod.broker.ModRadioPlayer
 import moe.ouom.neriplayer.mod.broker.ModRemoval
 import moe.ouom.neriplayer.mod.broker.ModRepeat
 import moe.ouom.neriplayer.mod.broker.ModScreen
@@ -60,6 +62,7 @@ import moe.ouom.neriplayer.mod.haptic.ModVibration
 import moe.ouom.neriplayer.mod.live.SteadySound
 import moe.ouom.neriplayer.mod.manifest.ModPageTarget
 import moe.ouom.neriplayer.mod.manifest.ModPermission
+import moe.ouom.neriplayer.mod.pack.ModPackage
 import moe.ouom.neriplayer.mod.page.ModHomeSection
 import moe.ouom.neriplayer.mod.sandbox.IsolateBoot
 import moe.ouom.neriplayer.mod.sandbox.IsolateOutbox
@@ -234,10 +237,21 @@ internal class FakeServices {
             return true
         }
         override fun haptics() = ModHaptics(on = true, strength = true, curve = false, tuned = setOf(HapticFeel.Click, HapticFeel.Thud))
+        override fun sound(sound: ByteArray, volume: Float) = calls.add("sound:${sound.size}@$volume")
         override fun volume() = ModVolume(volume, 15)
         override fun setVolume(level: Int) { volume = level }
     }
-    val all = ModHostServices(player, library, screen, platforms, data.all, device, live) { sound.copy(heard = installed()) }
+    @Volatile
+    var radioPhase = ModRadioPhase.Off
+    val radio = object : ModRadioPlayer {
+        override suspend fun start(modId: String, song: SongItem?) {
+            calls += "radio:$modId:${song?.name}"
+            radioPhase = ModRadioPhase.Starting
+        }
+        override suspend fun stop(modId: String) { calls += "radioStop:$modId" }
+        override suspend fun phase(modId: String) = radioPhase
+    }
+    val all = ModHostServices(player, library, screen, platforms, data.all, device, live, { sound.copy(heard = installed()) }, radio)
 
     private fun names(songs: List<SongItem>) = songs.joinToString(",") { it.name }
 }
@@ -265,9 +279,9 @@ internal class InProcessConnector : SandboxConnector {
     val outboxes = CopyOnWriteArrayList<IsolateOutbox>()
 
     @Volatile
-    var died: () -> Unit = {}
+    var died: (Set<String>) -> Unit = {}
 
-    override suspend fun connect(onDied: () -> Unit): Sandbox {
+    override suspend fun connect(onDied: (running: Set<String>) -> Unit): Sandbox {
         connections.incrementAndGet()
         died = onDied
         return object : Sandbox {
@@ -291,7 +305,7 @@ internal class InProcessConnector : SandboxConnector {
 
             override fun close() {
                 closed.incrementAndGet()
-                isolates.values.forEach(ModIsolate::stop)
+                isolates.values.forEach { it.stop() }
                 isolates.clear()
             }
         }.also(opened::add)
@@ -321,7 +335,8 @@ internal class ModTestHarness(
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     val manager = create().also { mods -> services.installed = { mods.sound.plan.value.chain?.owners.orEmpty() } }
 
-    fun create() = ModManager(
+    /** [load] 为 false 时像刚打开的应用，安装列表还没读 */
+    fun create(load: Boolean = true) = ModManager(
         ModEnvironment(
             directory = directory,
             scope = scope,
@@ -338,13 +353,15 @@ internal class ModTestHarness(
             tunnelled = { tunnelled },
             ports = ports
         )
-    ).apply { load() }
+    ).apply { if (load) load() }
 
     /** 和应用里一样让端口跟着模组走，不调用它就不会真的监听 */
     fun keepServers(manager: ModManager = this.manager) = scope.launch { manager.keepServers() }
 
-    suspend fun install(script: String, grants: Set<ModPermission>? = null): InstalledMod {
-        val preview = manager.inspect(script)
+    suspend fun install(script: String, grants: Set<ModPermission>? = null): InstalledMod = install(ModPackage.ofScript(script), grants)
+
+    suspend fun install(code: ModPackage, grants: Set<ModPermission>? = null): InstalledMod {
+        val preview = manager.inspect(code)
         return manager.install(preview, grants ?: preview.manifest.requestedPermissions)
     }
 

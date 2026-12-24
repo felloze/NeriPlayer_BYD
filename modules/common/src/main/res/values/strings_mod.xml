@@ -14,7 +14,7 @@
     <string name="mod_install_file">From a file</string>
     <string name="mod_install_url">From a link</string>
     <string name="mod_status_halted">Stopped after repeated failures</string>
-    <string name="mod_halted_message">This mod timed out or used too much memory repeatedly and was stopped: %1$s</string>
+    <string name="mod_halted_message">This mod kept failing and was turned off: %1$s</string>
     <string name="mod_kind_lx">LX Music source</string>
     <string name="mod_not_installed">This mod is no longer installed</string>
     <string name="mod_settings_title">Mod settings</string>
@@ -62,7 +62,7 @@
     <string name="mod_action_update">Update</string>
     <string name="mod_installed">\"%1$s\" installed</string>
     <string name="mod_installed_with_error">\"%1$s\" was installed but failed to run. See its log for details</string>
-    <string name="mod_url_hint">Enter an https link to the script file. Its permissions are shown first and nothing runs until you confirm</string>
+    <string name="mod_url_hint">Enter an https link to a mod, a ZIP or a .js file. Its permissions are shown first and nothing runs until you confirm</string>
     <string name="mod_url_load">Load</string>
     <string name="mod_url_must_be_https">Only https links are supported</string>
     <string name="mod_load_failed">Could not complete: %1$s</string>

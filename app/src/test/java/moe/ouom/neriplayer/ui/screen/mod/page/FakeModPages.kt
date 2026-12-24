@@ -6,6 +6,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
 import moe.ouom.neriplayer.core.mod.AppModScreen
@@ -37,9 +38,12 @@ internal class FakeModPages(screen: AppModScreen? = null) {
     val desk: ModHomeDesk = mock(ModHomeDesk::class.java)
     val manager: ModManager = mock(ModManager::class.java)
     val mods: AppMods = mock(AppMods::class.java)
+    val pages: ModPages = mock(ModPages::class.java)
+
+    /** 刚在应用里改过哪个模组的歌单 */
+    val edited = MutableSharedFlow<String>(extraBufferCapacity = 1)
 
     init {
-        val pages = mock(ModPages::class.java)
         `when`(view.state).thenReturn(state)
         `when`(pages.open(link.modId, link.target)).thenReturn(view)
         `when`(pages.openHome(link.modId, link.target)).thenReturn(view)
@@ -47,9 +51,12 @@ internal class FakeModPages(screen: AppModScreen? = null) {
         `when`(manager.homeDesk).thenReturn(desk)
         `when`(manager.isLoaded).thenReturn(true)
         `when`(manager.mods).thenReturn(installed)
+        `when`(manager.haltNews).thenReturn(MutableStateFlow(emptyList()))
+        `when`(manager.steadyMods).thenReturn(installed)
         `when`(manager.find(link.modId)).thenAnswer { installed.value.firstOrNull() }
         `when`(mods.manager).thenReturn(manager)
         `when`(mods.screen).thenReturn(screen)
+        `when`(mods.editedPlaylists).thenReturn(edited)
         // 真的那个在应用的后台里做，页面关了也不会停
         `when`(mods.act(any(), any(), any())).thenAnswer { call -> background.launch { call.getArgument<suspend () -> Unit>(2)() } }
     }

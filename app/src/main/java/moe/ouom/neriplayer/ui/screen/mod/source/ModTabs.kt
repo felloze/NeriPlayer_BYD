@@ -40,10 +40,11 @@ internal fun modTabs(sources: List<ModSourceEntry>): List<ModTab> =
         ModTab(id.replace(",", "%2C"), entries.first().family, entries)
     }
 
-/** 顺序还没读出来时返回 null。没有模组时什么也不读 */
+/** 模组或者它们的顺序还没读出来时返回 null。没有模组时不读顺序 */
 @Composable
 internal fun rememberModTabs(vararg methods: String): List<ModTab>? {
-    if (rememberModSources(*methods).isEmpty()) return emptyList()
+    val installed = rememberModSources(*methods) ?: return null
+    if (installed.isEmpty()) return emptyList()
     val sources = rememberOrderedModSources(*methods) ?: return null
     return remember(sources) { modTabs(sources) }
 }
@@ -57,10 +58,10 @@ internal fun rememberModTab(id: String, vararg methods: String): List<ModSourceE
 internal fun modTabLabel(id: String, vararg methods: String): String =
     rememberModTabs(*methods)?.firstOrNull { it.id == id }?.name ?: stringResource(CoreCommonR.string.mod_source)
 
-/** 标签名字前面的图标，模组没给就和内置的标签一样只有名字 */
+/** 标签名字前面的图标，只有模组单独加的页面才有。音源的标签和内置的一样只有名字，它的图标画在别处 */
 @Composable
 internal fun modTabIcon(id: String, vararg methods: String): ImageVector? {
-    val icon = rememberModTab(id, *methods)?.first()?.icon
+    val icon = rememberModTab(id, *methods)?.first()?.takeIf { it.page != null }?.icon
     return remember(icon) { icon?.let(::modIconVector) }
 }
 

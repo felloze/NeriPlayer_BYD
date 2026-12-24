@@ -44,7 +44,6 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.coerceAtLeast
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import java.io.IOException
 import moe.ouom.neriplayer.common.R as CoreCommonR
 import moe.ouom.neriplayer.core.mod.AppMods
@@ -69,6 +68,7 @@ import moe.ouom.neriplayer.ui.screen.mod.page.PageInset
 import moe.ouom.neriplayer.ui.screen.mod.page.PageMaxWidth
 import moe.ouom.neriplayer.ui.screen.mod.page.PageMessage
 import moe.ouom.neriplayer.ui.screen.mod.page.rememberModPage
+import moe.ouom.neriplayer.ui.screen.mod.page.shown
 import moe.ouom.neriplayer.ui.screen.tab.settings.miuix.MiuixSettingsButton
 import moe.ouom.neriplayer.ui.screen.tab.settings.miuix.MiuixSettingsTextButton
 import moe.ouom.neriplayer.ui.theme.NeriDesign
@@ -91,7 +91,7 @@ internal fun HomeModPage(owner: HomeOwner, stage: HomeStageState, offlineMode: B
     val mods = LocalSongMenuMods.current ?: return
     val link = owner.page ?: return
     val page = rememberModPage(link, mods = mods, use = PageUse.Home)
-    val state by page.state.collectAsStateWithLifecycle()
+    val state = page.shown()
     val list = rememberLazyListState()
     val bar = rememberTopAppBarState()
     val toTop = rememberHomeScroller(stage, list, bar)
@@ -103,7 +103,7 @@ internal fun HomeModPage(owner: HomeOwner, stage: HomeStageState, offlineMode: B
     val tablet = LocalConfiguration.current.smallestScreenWidthDp >= PHONE_SMALLEST_SCREEN_WIDTH_DP
     BoxWithConstraints(modifier.fillMaxSize()) {
         // 屏幕很宽时内容在中间，标题跟着内容的左边走
-        val inset = ((maxWidth - PageMaxWidth) / 2).coerceAtLeast(0.dp) + PageInset
+        val inset = ((maxWidth - PageMaxWidth) / 2).coerceAtLeast(0.dp) + (page.inset ?: PageInset)
         Column(Modifier.fillMaxSize().statusBarsPadding().padding(top = if (tablet) 8.dp else 0.dp).nestedScroll(behavior.nestedScrollConnection)) {
             HomeTitleBar(
                 title = state.title.ifBlank { stringResource(CoreCommonR.string.app_name) },

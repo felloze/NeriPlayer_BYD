@@ -14,7 +14,7 @@
     <string name="mod_install_file">Aus Datei</string>
     <string name="mod_install_url">Über Link</string>
     <string name="mod_status_halted">Nach wiederholten Fehlern gestoppt</string>
-    <string name="mod_halted_message">Diese Mod hat wiederholt zu lange gebraucht oder zu viel Speicher belegt und wurde gestoppt: %1$s</string>
+    <string name="mod_halted_message">Diese Mod ist wiederholt ausgefallen und wurde ausgeschaltet: %1$s</string>
     <string name="mod_kind_lx">Quelle für LX Music</string>
     <string name="mod_not_installed">Diese Mod ist nicht mehr installiert</string>
     <string name="mod_settings_title">Mod-Einstellungen</string>
@@ -62,7 +62,7 @@
     <string name="mod_action_update">Aktualisieren</string>
     <string name="mod_installed">„%1$s“ installiert</string>
     <string name="mod_installed_with_error">„%1$s“ wurde installiert, beim Ausführen trat aber ein Fehler auf. Details stehen im Protokoll</string>
-    <string name="mod_url_hint">Gib einen https-Link zur Skriptdatei ein. Zuerst siehst du die Berechtigungen. Bis du bestätigst, wird nichts ausgeführt</string>
+    <string name="mod_url_hint">Gib einen https-Link zu einer Mod ein, als ZIP oder .js-Datei. Zuerst siehst du die Berechtigungen. Bis du bestätigst, wird nichts ausgeführt</string>
     <string name="mod_url_load">Laden</string>
     <string name="mod_url_must_be_https">Nur https-Links werden unterstützt</string>
     <string name="mod_load_failed">Nicht abgeschlossen: %1$s</string>

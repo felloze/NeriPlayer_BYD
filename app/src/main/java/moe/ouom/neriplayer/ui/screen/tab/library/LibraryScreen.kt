@@ -26,9 +26,10 @@ package moe.ouom.neriplayer.ui.screen.tab.library
 import moe.ouom.neriplayer.platform.youtube.settings.YouTubeContentSettings
 import moe.ouom.neriplayer.platform.youtube.settings.visiblePlaylistSongs
 import androidx.compose.runtime.CompositionLocalProvider
-import moe.ouom.neriplayer.ui.region.rememberIsInternational
+import moe.ouom.neriplayer.ui.region.rememberInternationalSetting
 import moe.ouom.neriplayer.ui.theme.neriRoundedShape
 import android.content.Context
+import androidx.compose.foundation.interaction.DragInteraction
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -41,7 +42,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyListState
-import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -67,8 +67,10 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.input.nestedscroll.nestedScroll
@@ -79,9 +81,12 @@ import androidx.core.content.edit
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import moe.ouom.neriplayer.common.R as CoreCommonR
@@ -241,36 +246,66 @@ internal fun rememberHotPlaylists(
 }
 
 /**
- * 让分页跟着选中的标签走，并把用户切到的标签回报给宿主。
+ * 点标签：先告诉宿主再走动画。动画途中标签顺序变了，或者还没读全的标签这时才出现，
+ * 都要靠宿主记着的标签找回来，等停下来再说就晚了，会回到原来的标签。
+ */
+internal fun LibraryTabOrder.open(
+    index: Int,
+    pagerState: PagerState,
+    scope: CoroutineScope,
+    onTabChange: (LibraryTab) -> Unit
+) {
+    onTabChange(tabs[index])
+    scope.launch { pagerState.animateScrollToPage(index) }
+}
+
+/**
+ * 进入页面、标签顺序变化时让分页停在选中的标签上，并把用户切到的标签回报给宿主。
+ * 只回报停下来的那一页：点较远的标签时会依次经过中间的页，它们不是用户的选择。
+ * [initialTab] 平时变化都来自这里的回报或 [open]，分页已经在路上，不能再挪，否则会打断动画。
  * 顺序刚变化时分页还停在旧下标，那一轮不回报，否则会把旧下标上的别的标签当成用户选择；
- * 分页挪到原标签后页码变化会再触发一次回报。
+ * 分页挪到原标签后页码变化会再触发一次回报。原来的标签没有了就打开第一个。
+ * 标签由好几处的设置合成，读齐之前找不到不等于没有了，默认的顺序也不一定是用户的，这时既不挪也不回报，
+ * 否则从模组的歌单返回会落到第一个标签。
  */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun LibraryPagerTabSync(
+internal fun LibraryPagerTabSync(
     pagerState: PagerState,
     tabOrder: LibraryTabOrder,
     initialTab: LibraryTab?,
     onTabChange: (LibraryTab) -> Unit
 ) {
     val orderedTabs = tabOrder.tabs
-    LaunchedEffect(initialTab, orderedTabs) {
+    val missing = initialTab != null && initialTab.asVisibleLibraryTab() !in orderedTabs
+    val waiting = !tabOrder.loaded && (missing || initialTab == null)
+    LaunchedEffect(orderedTabs, waiting) {
+        if (waiting) return@LaunchedEffect
         val targetPage = libraryTabPageOf(orderedTabs, initialTab)
         if (pagerState.currentPage != targetPage) {
             pagerState.scrollToPage(targetPage)
         }
     }
-    var reportedTabs by remember { mutableStateOf(orderedTabs) }
-    LaunchedEffect(pagerState.currentPage, orderedTabs, initialTab, tabOrder.loaded) {
-        // 自定义顺序读出来之前第一页还是默认顺序的，此时回报会把默认首个标签当成用户选择
-        if (initialTab == null && !tabOrder.loaded) return@LaunchedEffect
-        if (reportedTabs != orderedTabs) {
-            reportedTabs = orderedTabs
-            if (initialTab != null) return@LaunchedEffect
-        }
-        val currentTab = orderedTabs.getOrNull(pagerState.currentPage) ?: return@LaunchedEffect
-        if (currentTab != initialTab) {
-            onTabChange(currentTab)
+    // 还在等的时候自己滑到了别处，就留在那里
+    val choose by rememberUpdatedState { page: Int -> orderedTabs.getOrNull(page)?.let(onTabChange) }
+    LaunchedEffect(pagerState, waiting) {
+        if (!waiting) return@LaunchedEffect
+        pagerState.interactionSource.interactions.first { it is DragInteraction.Start }
+        choose(snapshotFlow { pagerState.settledPage }.drop(1).first())
+    }
+    // 停回原来那一页也要回报：点标签时宿主已经先记下了目标，动画却可能被手指拉回来
+    val restingPage = if (pagerState.isScrollInProgress) null else pagerState.currentPage
+    var reportedTabs by remember { mutableStateOf<List<LibraryTab>?>(null) }
+    LaunchedEffect(restingPage, orderedTabs, waiting, missing) {
+        if (waiting) return@LaunchedEffect
+        val moved = reportedTabs != orderedTabs
+        reportedTabs = orderedTabs
+        // 不能等页码变化：分页可能本来就在第一页，宿主会一直记着已经没有的标签，它再出现时就把用户拉走
+        if (missing) onTabChange(orderedTabs.first())
+        if (missing || moved && initialTab != null) return@LaunchedEffect
+        val restingTab = restingPage?.let(orderedTabs::getOrNull) ?: return@LaunchedEffect
+        if (restingTab != initialTab) {
+            onTabChange(restingTab)
         }
     }
 }
@@ -342,11 +377,9 @@ fun LibraryScreen(
     val localPlaylistRepo = remember(context) {
         LocalPlaylistRepository.getInstance(context)
     }
-    val tabOrder = rememberLibraryTabOrder(rememberIsInternational())
+    val tabOrder = rememberLibraryTabOrder(rememberInternationalSetting())
     val orderedTabs = tabOrder.tabs
-    val initialPage = remember(orderedTabs, initialTab) {
-        libraryTabPageOf(orderedTabs, initialTab)
-    }
+    val initialPage = remember(orderedTabs, initialTab) { libraryTabPageOf(orderedTabs, initialTab) }
 
     val pagerState = rememberPagerState(
         initialPage = initialPage,
@@ -452,23 +485,15 @@ fun LibraryScreen(
                 LibraryMainTabs(
                     tabs = orderedTabs,
                     selectedTabIndex = orderedTabs.indexOf(shownTab),
-                    onTabSelected = { index ->
-                        scope.launch {
-                            pagerState.animateScrollToPage(index)
-                        }
-                    },
+                    onTabSelected = { index -> tabOrder.open(index, pagerState, scope, onTabChange) },
                     onReorder = tabOrder.save
                 )
 
-                HorizontalPager(
-                    state = pagerState,
-                    modifier = Modifier.fillMaxSize(),
-                    pageSpacing = 0.dp
-                ) { page ->
-                    when (val tab = orderedTabs[page]) {
+                LibraryPager(pagerState, tabOrder, onTabChange) { tab, stay ->
+                    when (tab) {
                         LibraryTab.MY_MUSIC -> moe.ouom.neriplayer.ui.screen.server.MusicServerScreen(
-                            onAlbumClick = onServerAlbumClick,
-                            onArtistClick = onServerArtistClick,
+                            onAlbumClick = { stay(); onServerAlbumClick(it) },
+                            onArtistClick = { stay(); onServerArtistClick(it) },
                             showTitle = false,
                             onListStateAvailable = { serverListState = it },
                             offlineMode = offlineMode
@@ -480,8 +505,8 @@ fun LibraryScreen(
                                 val finalName = name.trim().ifBlank { defaultPlaylistName }
                                 vm.createLocalPlaylist(finalName)
                             },
-                            onClick = onLocalPlaylistClick,
-                            onArtistClick = onLocalArtistClick,
+                            onClick = { stay(); onLocalPlaylistClick(it) },
+                            onArtistClick = { stay(); onLocalArtistClick(it) },
                             onRename = { playlistId, newName ->
                                 vm.renameLocalPlaylist(playlistId, newName)
                             },
@@ -502,14 +527,14 @@ fun LibraryScreen(
 
                         LibraryTab.FAVORITE -> FavoritePlaylistList(
                             listState = favoriteListState,
-                            onHotPlaylistClick = onHotPlaylistClick,
-                            onNeteasePlaylistClick = onNeteasePlaylistClick,
-                            onNeteaseAlbumClick = onNeteaseAlbumClick,
-                            onNeteaseArtistClick = onNeteaseArtistClick,
-                            onBiliPlaylistClick = onBiliPlaylistClick,
-                            onYouTubeMusicPlaylistClick = onYouTubeMusicPlaylistClick,
-                            onYouTubeMusicCreatorClick = onYouTubeMusicCreatorClick,
-                            onBiliUploaderClick = onBiliUploaderClick,
+                            onHotPlaylistClick = { stay(); onHotPlaylistClick(it) },
+                            onNeteasePlaylistClick = { stay(); onNeteasePlaylistClick(it) },
+                            onNeteaseAlbumClick = { stay(); onNeteaseAlbumClick(it) },
+                            onNeteaseArtistClick = { stay(); onNeteaseArtistClick(it) },
+                            onBiliPlaylistClick = { stay(); onBiliPlaylistClick(it) },
+                            onYouTubeMusicPlaylistClick = { stay(); onYouTubeMusicPlaylistClick(it) },
+                            onYouTubeMusicCreatorClick = { stay(); onYouTubeMusicCreatorClick(it) },
+                            onBiliUploaderClick = { stay(); onBiliUploaderClick(it) },
                             offlineMode = offlineMode
                         )
 
@@ -525,9 +550,9 @@ fun LibraryScreen(
                             albumListState = neteaseAlbumState,
                             selectedCategory = selectedNeteaseCategory,
                             onCategoryChange = { selectedNeteaseCategory = it },
-                            onPlaylistClick = onNeteasePlaylistClick,
-                            onAlbumClick = onNeteaseAlbumClick,
-                            onCloudClick = onNeteaseCloudClick,
+                            onPlaylistClick = { stay(); onNeteasePlaylistClick(it) },
+                            onAlbumClick = { stay(); onNeteaseAlbumClick(it) },
+                            onCloudClick = { stay(); onNeteaseCloudClick() },
                             showCloudEntry = ui.neteaseLoggedIn,
                             offlineMode = offlineMode
                         ) }
@@ -540,7 +565,7 @@ fun LibraryScreen(
                             playlists = ui.youtubeMusicPlaylists,
                             error = ui.youtubeMusicError,
                             listState = youtubeMusicListState,
-                            onClick = onYouTubeMusicPlaylistClick,
+                            onClick = { stay(); onYouTubeMusicPlaylistClick(it) },
                             onRetry = { vm.refreshYouTubeMusicPlaylists() },
                             offlineMode = offlineMode
                         ) }
@@ -553,11 +578,11 @@ fun LibraryScreen(
                             playlists = ui.biliPlaylists,
                             error = ui.biliError,
                             listState = biliListState,
-                            onClick = onBiliPlaylistClick,
+                            onClick = { stay(); onBiliPlaylistClick(it) },
                             showWatchLaterEntry = ui.biliAccountMid != null,
                             onWatchLaterClick = {
                                 ui.biliAccountMid?.let { mid ->
-                                    onBiliWatchLaterClick(biliWatchLaterPlaylist(mid, watchLaterTitle))
+                                    stay(); onBiliWatchLaterClick(biliWatchLaterPlaylist(mid, watchLaterTitle))
                                 }
                             },
                             offlineMode = offlineMode

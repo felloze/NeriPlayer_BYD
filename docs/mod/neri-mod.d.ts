@@ -1,8 +1,7 @@
 /**
  * NeriPlayer 模组接口，第 1 级
  *
- * 只用于编辑器补全和类型检查，不参与运行。把这个文件放在脚本旁边，再新建一个 jsconfig.json：
- *   { "compilerOptions": { "checkJs": true, "lib": ["ES2023"], "types": [] }, "include": ["*.js", "neri-mod.d.ts"] }
+ * 只用于编辑器补全和类型检查，不参与运行。和 docs/mod/tools/jsconfig.json 一起放在模组的文件夹里，打包和安装时会略过
  */
 
 declare namespace Neri {
@@ -24,16 +23,17 @@ declare namespace Neri {
     | 'account.update'
     | 'source.login.refresh' | 'account.renew' | 'platform' | 'songs.closest' | 'every' | 'menu' | 'ui.background' | 'ui.effect' | 'ui.text' | 'ui.icon' | 'ui.theme' | 'ui.coverMotion' | 'ui.schedule'
     | 'ui.toast' | 'ui.snackbar' | 'ui.dialog' | 'ui.dialog.blocks' | 'ui.sheet' | 'ui.progress' | 'ui.share' | 'http' | 'storage' | 'settings' | 'settings.button'
-    | 'player.control' | 'player.queue' | 'player.lyrics' | 'audio.listen' | 'library' | 'crypto' | 'bytes' | 'zlib' | 'url' | 'server' | 'audio.chain'
+    | 'player.control' | 'player.queue' | 'player.radio' | 'player.lyrics' | 'audio.listen' | 'library' | 'crypto' | 'bytes' | 'zlib' | 'url' | 'server' | 'audio.chain'
     | 'audio.gain' | 'audio.peak' | 'audio.lowshelf' | 'audio.highshelf' | 'audio.lowpass' | 'audio.highpass' | 'audio.bandpass'
     | 'audio.notch' | 'audio.delay' | 'audio.chorus' | 'audio.reverb' | 'audio.compressor' | 'audio.limiter' | 'audio.saturation'
     | 'audio.tremolo' | 'audio.width' | 'audio.balance' | 'audio.pan' | 'audio.channels' | 'audio.crossfeed'
     | 'library.edit' | 'library.saved' | 'history' | 'downloads' | 'collect' | 'platform.collections'
-    | 'permissions' | 'settings.request' | 'ui.vibrate' | 'player.volume'
+    | 'permissions' | 'settings.request' | 'ui.vibrate' | 'ui.sound' | 'player.volume'
     | 'gesture' | 'ui.show'
-    | 'ui.page' | 'ui.button' | 'ui.tab' | 'ui.blocks'
+    | 'ui.page' | 'ui.button' | 'ui.tab' | 'ui.tab.source' | 'ui.page.look' | 'source.add.sheet' | 'source.about.sheet' | 'ui.blocks'
     | 'ui.home' | 'ui.homeSections'
     | 'ui.card' | 'menu.targets'
+    | 'packages' | 'assets' | 't'
 
   /** 写在清单里的 @permission */
   type Permission =
@@ -42,7 +42,7 @@ declare namespace Neri {
     | 'library.read' | 'library.write' | 'platform.read' | 'platform.write' | 'server' | 'server.lan'
     | 'ui.menu' | 'ui.toast' | 'ui.dialog' | 'ui.share' | 'ui.background' | 'ui.effect' | 'ui.icon' | 'ui.theme' | 'ui.text'
     | 'history.read' | 'downloads.read' | 'downloads.write'
-    | 'ui.vibrate' | 'player.volume'
+    | 'ui.vibrate' | 'ui.sound' | 'player.volume'
     | 'device.state' | 'history.modify' | 'ui.gesture'
     | 'ui.page' | 'ui.bar'
     | 'ui.home'
@@ -550,13 +550,15 @@ declare namespace Neri {
     bytes(): Uint8Array
   }
 
-  /** json、html、text、bytes 和 stream 只写一个。内容最多 5 MB */
+  /** json、html、text、file、bytes 和 stream 只写一个。内容最多 5 MB，file 不受这个限制 */
   interface ServerContent {
     /** 默认 200 */
     status?: number
     headers?: Record<string, string | number>
     json?: unknown
     html?: string
+    /** 包里的文件，例如 'www/index.html'。应用直接读，没有时回答 404 */
+    file?: string
     text?: string
     bytes?: Uint8Array | ArrayBuffer
     /** 内容类型，例如 image/png */
@@ -1380,6 +1382,8 @@ declare namespace Neri {
     icon?: Icon
     /** 显示在模组详情里 */
     description?: string
+    /** 内容离两边多远，8 到 64，默认 16。24 和应用的首页一样齐 */
+    inset?: number
     /** 打开、下拉刷新和重试时运行，最多一分钟 */
     load(params: P, page: Page<P>): PageContent | Promise<PageContent>
     /** 从别的页面回来时再载入一次 */
@@ -1476,6 +1480,8 @@ declare namespace Neri {
     scale?: number | null
     /** [往右, 往下] */
     offset?: [number, number] | null
+    /** 虚化，0 到 64。Android 12 以前照原样画 */
+    blur?: number | null
   }
 
   type PageTextLook = 'body' | 'title' | 'caption' | 'code'
@@ -1514,8 +1520,8 @@ declare namespace Neri {
 
   /** 一块内容。id 只在要用 page.update 改它时才需要写。以后会有新的种类，旧版应用跳过不认识的 */
   type PageBlock = { id?: string } & (
-    /** sticky 是滚到顶上就停住 */
-    | { type: 'heading'; text: string; detail?: string; button?: PageButton; sticky?: boolean }
+    /** sticky 是滚到顶上就停住。写了 onClick 或者 open 时整行都能点，标题后面多一个箭头 */
+    | ({ type: 'heading'; text: string; detail?: string; button?: PageButton; sticky?: boolean } & PageAction)
     /** 只写 text，写 markdown，或者用 spans 逐段写。spans 最多 200 段 */
     | {
         type: 'text'; text?: string; markdown?: boolean; spans?: (PageSpan | string)[]; centered?: boolean; selectable?: boolean
@@ -1527,8 +1533,8 @@ declare namespace Neri {
     | ({ type: 'button' } & PageButton)
     | { type: 'buttons'; items: PageButton[] }
     | { type: 'list'; items: PageRow[]; more?: PageMore<PageRow> | null | false }
-    /** 点了从那一首开始放这一组。写了 onClick 就改由你处理 */
-    | { type: 'songs'; items: (Song | SongInput)[]; numbered?: boolean; rows?: number; onClick?(song: Song, page: Page): unknown; more?: PageMore<Song | SongInput> | null | false }
+    /** 点了从那一首开始放这一组。写了 onClick 就改由你处理。paged 是四首一页，和应用首页的榜单一样 */
+    | { type: 'songs'; items: (Song | SongInput)[]; numbered?: boolean; rows?: number; paged?: boolean; onClick?(song: Song, page: Page): unknown; more?: PageMore<Song | SongInput> | null | false }
     /** 自己音源里的歌单，点了直接打开 */
     | { type: 'playlists'; items: PlaylistInput[]; grid?: boolean; rows?: number; more?: PageMore<PlaylistInput> | null | false }
     | { type: 'covers'; items: PageCover[]; grid?: boolean; rows?: number; shape?: 'square' | 'round' | 'wide'; more?: PageMore<PageCover> | null | false }
@@ -1565,10 +1571,10 @@ declare namespace Neri {
     | ({ type: 'icon'; icon: Icon; size?: number; color?: PageColor; title?: string; style?: PageStyle } & PageAction)
     /** 一格一块。columns 不写时按 minWidth 算，默认 160 */
     | { type: 'grid'; items: PageBlocks; columns?: number; minWidth?: number; gap?: number }
-    /** 自由排版。title 是读屏念的名字，bleed 是一直画到屏幕两边 */
+    /** 自由排版。title 是读屏念的名字，bleed 是一直画到屏幕两边，scroll 是横排放不下时能左右滑 */
     | ({
         type: 'view'; layout?: 'column' | 'row' | 'stack' | 'flow'; items?: PageBlocks; style?: PageStyle; title?: string
-        animate?: boolean; bleed?: boolean; onLongClick?(page: Page): unknown
+        animate?: boolean; bleed?: boolean; scroll?: boolean; onLongClick?(page: Page): unknown
       } & PageAction)
   )
 
@@ -1596,6 +1602,8 @@ declare namespace Neri {
     title?: string
     icon?: Icon
     params?: Record<string, Json>
+    /** 代替应用给你的音源画的那一页。标签的位置、登录提示和往歌单里加歌都不变 */
+    source?: boolean
   }
 
   /** 首页的一部分。音源模组放在首页的，编号以 mod: 开头 */
@@ -1663,6 +1671,17 @@ declare namespace Neri {
       push(channel: string, data: unknown): Promise<number>
     }
     readonly http: { fetch(url: string, options?: RequestOptions): Promise<Response> }
+    /** 取 i18n 文件夹里写好的文字，跟着界面语言走。{name} 换成 values.name，键没有写过时原样返回 */
+    t(key: string, values?: Record<string, unknown>): string
+    /** 模组包里的文件。路径从包的根目录算起，用到时才读，每次最多 4 MB */
+    readonly assets: {
+      list(folder?: string): string[]
+      has(path: string): boolean
+      text(path: string): Promise<string>
+      json(path: string): Promise<any>
+      /** 图片、声音和字体用这个 */
+      bytes(path: string): Promise<Uint8Array>
+    }
     /** 一共 1 MB，卸载时删除 */
     readonly storage: {
       get(key: string): Promise<any>
@@ -1772,6 +1791,12 @@ declare namespace Neri {
       setShuffle(enabled: boolean): Promise<void>
       /** 0.25 到 4 */
       setSpeed(speed: number): Promise<void>
+      /** 自己音源的无限漫游，放完了接着挑。给一首歌就从它开始放相近的。没登录或者音源没有 radio、similar 时报错。
+       * 没有读取媒体库的权限时，只能给应用交给过模组的歌（整首原样交回）、内置平台的歌和自己音源的歌 */
+      startRadio(song?: Song | SongInput | null): Promise<void>
+      /** 结束自己音源的漫游，用户在菜单里打开的也算，正在放的歌不停。放的是别的漫游时什么也不做 */
+      stopRadio(): Promise<void>
+      radio(): Promise<'off' | 'starting' | 'playing'>
       /** 换掉播放队列，从第 index 首开始播放 */
       playSongs(songs: Songs, index?: number): Promise<void>
       /** next 为 true 时排在正在播放的后面，否则加到最后。返回加进去的数量 */
@@ -1849,6 +1874,11 @@ declare namespace Neri {
       vibrate(pattern?: Feel | Vibration | (Feel | Exclude<Vibration, { curve: CurvePoint[] }>)[] | number | number[]): Promise<boolean>
       /** 这台手机能震出什么。不看也能用，应用会挑最接近的 */
       haptics(): Promise<Haptics>
+      /**
+       * 响一下包里的短提示音，例如 'assets/bell.ogg'。跟着手机的提示音音量走，不打断正在放的歌。
+       * 最长 10 秒、最大 1 MB，volume 从 0 到 1。返回有没有响，手机静音或者响得太多时是 false
+       */
+      sound(path: string, options?: { volume?: number }): Promise<boolean>
       /** 打开应用自己的一页：播放页、全屏封面、歌词或播放队列。没有在放歌时什么也不做 */
       show(page: 'player' | 'cover' | 'lyrics' | 'queue'): Promise<void>
       /** 传 null 取消 */
@@ -1950,3 +1980,12 @@ declare class TextDecoder {
   constructor(encoding?: string)
   decode(data?: ArrayBuffer | ArrayBufferView): string
 }
+
+// 模组包里的文件：import look from './looks/wave.agsl' 得到文字，.json 得到解析好的内容
+declare module '*.agsl' { const text: string; export default text }
+declare module '*.glsl' { const text: string; export default text }
+declare module '*.html' { const text: string; export default text }
+declare module '*.css' { const text: string; export default text }
+declare module '*.svg' { const text: string; export default text }
+declare module '*.txt' { const text: string; export default text }
+declare module '*.json' { const value: any; export default value }

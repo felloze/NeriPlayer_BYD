@@ -14,7 +14,7 @@
     <string name="mod_install_file">Dosyadan</string>
     <string name="mod_install_url">Bağlantıdan</string>
     <string name="mod_status_halted">Tekrarlayan hatalar nedeniyle durduruldu</string>
-    <string name="mod_halted_message">Bu mod defalarca zaman aşımına uğradı veya çok fazla bellek kullandı ve durduruldu: %1$s</string>
+    <string name="mod_halted_message">Bu mod birkaç kez hata verdi ve kapatıldı: %1$s</string>
     <string name="mod_kind_lx">LX Music kaynağı</string>
     <string name="mod_not_installed">Bu mod artık yüklü değil</string>
     <string name="mod_settings_title">Mod ayarları</string>
@@ -62,7 +62,7 @@
     <string name="mod_action_update">Güncelle</string>
     <string name="mod_installed">\"%1$s\" yüklendi</string>
     <string name="mod_installed_with_error">\"%1$s\" yüklendi ama çalıştırılamadı. Ayrıntılar için günlüğüne bakın</string>
-    <string name="mod_url_hint">Betik dosyasının https bağlantısını girin. Önce izinleri gösterilir, siz onaylayana kadar hiçbir şey çalıştırılmaz</string>
+    <string name="mod_url_hint">Bir modun https bağlantısını girin, ZIP veya .js dosyası olabilir. Önce izinleri gösterilir, siz onaylayana kadar hiçbir şey çalıştırılmaz</string>
     <string name="mod_url_load">Getir</string>
     <string name="mod_url_must_be_https">Yalnızca https bağlantıları desteklenir</string>
     <string name="mod_load_failed">Tamamlanamadı: %1$s</string>

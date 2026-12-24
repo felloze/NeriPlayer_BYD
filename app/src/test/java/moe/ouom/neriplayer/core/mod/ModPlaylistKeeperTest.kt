@@ -98,7 +98,7 @@ class ModPlaylistKeeperTest {
         assertEquals("已添加 2 首到「跑步」", message)
         assertEquals(listOf("新建歌单", "歌单名称"), shown.last())
         assertEquals("已新建「跑步」", answering(name) { create("a.b") }.first)
-        assertEquals(listOf("a.b", "a.b"), created)
+        assertEquals("making one on its own is told by whoever asked for it", listOf("a.b"), created)
     }
 
     @Test
@@ -112,6 +112,22 @@ class ModPlaylistKeeperTest {
             runCatching { add("a.b", songs) }.exceptionOrNull()?.message
         }
         assertEquals("offline" to listOf("a.b"), refusal.first to created)
+    }
+
+    /** 从应用自己的“添加到歌单”里加，不用再问一次是哪个 */
+    @Test
+    fun theWindowOfTheAppAddsWithoutAskingAgain() {
+        val fresh = ModPlaylist("a.b", "9", "跑步")
+        runBlocking {
+            `when`(edits.add(mine, songs)).thenReturn(ModAddition(2, emptyList()))
+            `when`(edits.create("a.b", "跑步")).thenReturn(fresh)
+            `when`(edits.add(fresh, songs)).thenReturn(ModAddition(2, emptyList()))
+            assertEquals("only the ones that can be changed", listOf(mine), keeper.open("a.b"))
+        }
+        assertEquals("已添加 2 首到「我的」" to emptyList<List<String>>(), answering { add(mine, songs) })
+        assertEquals("已添加 2 首到「跑步」", answering(JsonObject(mapOf("title" to JsonPrimitive("跑步")))) { addToNew("a.b", songs) }.first)
+        assertEquals(listOf("a.b"), created)
+        assertNull(answering(null) { addToNew("a.b", songs) }.first)
     }
 
     @Test

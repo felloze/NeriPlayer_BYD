@@ -13,12 +13,14 @@ Mods are written by the community, and NeriPlayer has no way to review each one.
 | Capabilities | A script can only send messages to the main process to make requests. The main process checks every time whether this mod currently has the permission. What the script itself claims does not count |
 | Network | The main process makes the requests, and only to hosts listed in the manifest. Every redirect is checked again. No cookies or sign-in details of any platform are sent. Once connected, the address actually reached is checked as well, so that a domain cannot be pointed at the local network. Song and cover addresses given by a mod are fetched by the app under the same limits as that mod |
 | Open ports | The main process listens. The script only receives requests that were already checked and never touches a connection or sees the key. Each mod has its own random key, stored encrypted. `Host` and the origin are checked, so that a website cannot use the port through the user's browser. Size, time and the number of connections are limited, and connections from mobile data or a VPN are dropped. The port closes as soon as the mod is turned off or loses the permission, and the permission is checked once more for every request |
-| Code | Only what was installed is run: a digest of the script is recorded at install time and checked before each run. `eval`, `new Function` and `import()` are not available |
-| Resources | Memory, execution time and the number of concurrent requests are limited. A mod that times out or runs out of memory 3 times within 10 minutes is turned off automatically |
+| Code | Only what was installed is run: a digest of every file is recorded at install time and checked before each run. `eval` and `new Function` are not available, and `import` only knows files of the same package, never an address or a package name |
+| ZIP packages | Files are never written to the phone under their own paths, and a package with `..` in a path is refused. Sizes are what really comes out, and unpacking stops at the limit, so a zip bomb cannot fill the memory. The app saves a copy it has written itself. Only the manifest at the top of `mod.js` counts for permissions and hosts, so more files never mean more permissions |
+| Resources | Memory, execution time and the number of concurrent requests are limited. A mod that times out, runs out of memory or crashes the script process 3 times within 10 minutes is turned off automatically, and a dialog tells the user |
 | Interruptions | Dialogs, copying, sharing, opening web pages and opening pages of the app only work when the user has just tapped a menu item or button of this mod or made a gesture it took over, and closing a dialog ends it. A mod left alone cannot pop up by itself or quietly replace the clipboard. The full address is always shown before a page opens. A run started by an AI tool can show dialogs but cannot copy, share, download or delete, and cannot change platform accounts with `neri.platform`. Until it ends, a tap by the user does not do these things either, because the app cannot tell which of the two a request came from |
 | Gestures | Touch events stay in the app. A mod only receives a message such as "double tap on the cover", without coordinates or anything in between. Gestures work on the cover, the lyrics and the empty parts of the player page only. Text fields, sign-in pages, permission questions, buttons and the back gesture at the edge of the screen are left out |
 | Asking for permissions | When a permission is off and the user is using this mod, the app asks once in a dialog. The app draws it and describes the permission in its own words. The mod can only add one sentence that is marked as its own. Only what the manifest lists can be asked for, and from the third time on the user can choose not to be asked again. Nothing is asked when nobody is waiting, and an AI tool can neither make the question appear nor answer it. Every other confirmation stays, for example before songs leave a platform playlist |
 | Drawing | Shaders have to be drawn in the app's own process, so they go through a trial run first. If the app crashes during the trial, the effect is not enabled at the next launch |
+| App crashes | If the app can tell which mod caused the crash, it turns that mod off at the next launch, starts normally and explains it in a dialog. Each time at least one mod is turned off, so the app cannot keep crashing forever |
 | Visibility | The app records every request in the **Activity** of the mod: which permission it used, which site it reached, which playlist it changed, what was refused. A mod can neither read nor change it |
 
 Turning off a permission takes effect immediately. Requests that are already under way are cancelled too.
@@ -64,6 +66,7 @@ Permissions marked "High", and those for vibration and volume, are not ticked fo
 | `ui.theme` | Low | Change the theme color | No effect |
 | `ui.text` | High | Change interface text | No effect |
 | `ui.vibrate` | Low | Make the phone vibrate, 1 second at a time and 3 seconds within any 10; know what the motor can do | The call fails |
+| `ui.sound` | Low | Play a short sound of its own package, 10 seconds at a time and 10 times within any 10 seconds. Silent with the phone, and the music goes on | The call fails |
 | `player.volume` | Medium | Read and change the media volume. It rises by at most one small step per second, and every change is logged | The call fails |
 | `device.state` | Low | Know whether the phone uses Wi-Fi or mobile data, whether it is charging, whether the app is open and whether it is dark. Not the name of the Wi-Fi or the battery level | These events are not received |
 | `history.modify` | Low | Keep a song out of Recent. It cannot see existing entries | The hook is not called |
@@ -173,7 +176,7 @@ Some services only support sending the username and password with every request 
 - [ ] Every host is listed by name, with no `*`
 - [ ] All addresses use https, except for self-hosted servers
 - [ ] If the mod changes platform accounts: it lists the changes first, writes nothing when both sides are the same, and removals are off by default
-- [ ] The script contains no keys, accounts or test server addresses of your own
+- [ ] No file of the package contains keys, accounts or test server addresses of your own, and there are no files you do not need
 - [ ] The top level of the script does not use the network or do slow computation
 - [ ] There is a clear error message when the server returns an error, when it returns nothing, and when there is no network
 - [ ] With an open port: no `GET` changes anything, pages show titles with `textContent`, and the user can turn the local network off
@@ -187,6 +190,6 @@ Some services only support sending the username and password with every request 
 - Read the permissions and hosts carefully. If a lyrics mod asks for account sign-in, do not install it.
 - If you are unsure about a permission, leave it unticked. The app asks you when the mod needs it, and you can turn it on at any time on the mod details page.
 - To find out what a mod really does, tap **Source code** on the mod details page and read it. If edited code needs more permissions, you are asked to confirm again when you save.
-- If a mod crashes the app, the next launch opens in Safe Mode. There you can disable all mods at once. Their data is kept.
+- If a mod crashes the app, it is turned off at the next launch and a dialog names it. If the app cannot tell which mod it was, it opens in Safe Mode, which lists the mods in use during the crash. You can disable only those or all mods. Their settings and data are kept.
 
 If you find a way around these limits, please contact the maintainers privately first. Do not publish the details.
