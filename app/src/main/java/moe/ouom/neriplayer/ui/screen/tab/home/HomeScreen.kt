@@ -64,7 +64,6 @@ import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.produceState
 import androidx.compose.runtime.referentialEqualityPolicy
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -88,7 +87,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import moe.ouom.neriplayer.common.R as CoreCommonR
-import moe.ouom.neriplayer.core.di.AppContainer
 import moe.ouom.neriplayer.core.di.downloadedLibrarySongsOrEmpty
 import moe.ouom.neriplayer.core.download.GlobalDownloadManager
 import moe.ouom.neriplayer.data.local.playlist.LocalPlaylistRepository
@@ -102,9 +100,6 @@ import moe.ouom.neriplayer.data.model.stats.UsageEntry
 import moe.ouom.neriplayer.data.model.youtube.music.YouTubeMusicCreatorSummary
 import moe.ouom.neriplayer.data.model.youtube.music.YouTubeMusicHomeItem
 import moe.ouom.neriplayer.data.playlist.favorite.FavoritePlaylistRepository
-import moe.ouom.neriplayer.data.playlist.usage.PlaylistUsageRepository
-import moe.ouom.neriplayer.data.playlist.usage.buildLocalPlaylistUsageLookup
-import moe.ouom.neriplayer.data.playlist.usage.resolveLocalPlaylistUsageId
 import moe.ouom.neriplayer.mod.page.ModBars
 import moe.ouom.neriplayer.platform.youtube.api.parser.YouTubeMusicParser
 import moe.ouom.neriplayer.platform.youtube.api.transport.buildYouTubeMusicMediaUri
@@ -121,6 +116,10 @@ import moe.ouom.neriplayer.ui.navigation.scrollToTopForReselect
 import moe.ouom.neriplayer.ui.navigation.scrollToTopOnTitleBarTap
 import moe.ouom.neriplayer.ui.screen.mod.list.rememberModHome
 import moe.ouom.neriplayer.ui.screen.mod.page.ModBarButtons
+import moe.ouom.neriplayer.ui.screen.mod.place.ModCardPlaces
+import moe.ouom.neriplayer.ui.screen.mod.place.homeGridTop
+import moe.ouom.neriplayer.ui.screen.mod.place.homeModCards
+import moe.ouom.neriplayer.ui.screen.mod.place.rememberHasModCards
 import moe.ouom.neriplayer.ui.screen.playlist.FavoriteSongLookup
 import moe.ouom.neriplayer.ui.theme.NeriDesign
 import moe.ouom.neriplayer.ui.util.currentWindowWidthDp
@@ -222,47 +221,13 @@ fun HomeScreen(
                 .orEmpty()
         )
     }
-    val localPlaylistCoverFallbackIds = remember(usageEntries, appContext) {
-        usageEntries.asSequence()
-            .take(HomeContinueEntryLimit)
-            .filter { entry ->
-                entry.source == PlaylistUsageRepository.SOURCE_LOCAL &&
-                    shouldValidateHomeContinueCoverReference(entry.picUrl)
-            }
-            .mapTo(linkedSetOf()) { entry -> resolveLocalPlaylistUsageId(entry, appContext) }
-    }
-    val localPlaylistUsageLookup by produceState(
-        initialValue = emptyMap(),
-        key1 = localPlaylistSnapshotVersion,
-        key2 = localPlaylistCoverFallbackIds,
-        key3 = appContext
-    ) {
-        value = if (localPlaylistCoverFallbackIds.isEmpty()) {
-            emptyMap()
-        } else {
-            withContext(Dispatchers.Default) {
-                buildLocalPlaylistUsageLookup(
-                    playlists = localPlaylists,
-                    context = appContext,
-                    requestedPlaylistIds = localPlaylistCoverFallbackIds,
-                    maxSongsPerPlaylist = HomeLocalPlaylistCoverCandidateLimit
-                )
-            }
-        }
-    }
+    val localPlaylistUsageLookup by rememberLocalPlaylistUsageLookup(usageEntries, localPlaylists, localPlaylistSnapshotVersion)
 
     if (localPlaylistsReady) {
         SyncLocalUsageCards(usageEntries, localPlaylists, localPlaylistSnapshotVersion, downloadedSongs, downloadedPlaybackCoverCandidates)
     }
 
-    val titleOptions = listOf(
-        stringResource(CoreCommonR.string.app_name),
-        stringResource(CoreCommonR.string.home_title_brand_loud),
-        stringResource(CoreCommonR.string.home_title_brand_wave),
-        stringResource(CoreCommonR.string.home_title_brand_call)
-    ).distinct()
-    val titleSeed = rememberSaveable { (0..Int.MAX_VALUE).random() }
-    val appBarTitle = titleOptions[titleSeed % titleOptions.size]
+    val appBarTitle = rememberHomeTitle()
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior(
         state = topAppBarState,
         // 松手吸附到完全展开或完全收起, 半折叠时大标题会被裁成一道残影; 临界阻尼不回弹
@@ -329,7 +294,7 @@ fun HomeScreen(
         }
     }
 
-    LaunchedEffect(offlineMode) { vm.setOfflineMode(offlineMode) }
+    HomeFeeds(vm, offlineMode)
 
     if (!ui.homeSourceReady) {
         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
@@ -357,19 +322,30 @@ fun HomeScreen(
             previousHomeMode = isInternational
         }
     }
-    val majorOrder = ui.layout.majorOrder
-    val hasVisibleSections = if (isInternational) internationalLayout.visibleSections.isNotEmpty() else
-        showContinue || hasVisibleBiliMusicSections ||
-            (showOnlineFeeds && (showNeteaseTrending || showNeteaseRadar || showRecommendedCard))
-    val isHomeRefreshing = ui.bydHomeRefreshing(isInternational, offlineMode)
-    fun refreshHome() {
-        if (offlineMode) return
-        if (isInternational) {
-            vm.refreshYtMusicHome()
-        } else {
-            vm.refreshNeteaseHome()
+    val homeMods = rememberHomeMods(offlineMode)
+    val arrangement = LocalHomeArrangement.current
+    val majorOrder = if (isInternational) {
+        arrangement.follow(gridState, homeMods.order(internationalLayout.order, internationalLayout.visibleSections::contains))
+    } else arrangement.follow(gridState, homeMods.order(ui.layout.majorOrder)) { id ->
+        when (id) {
+            HomeMajorSectionIds.CONTINUE -> showContinue
+            HomeMajorSectionIds.BILIBILI -> hasVisibleBiliMusicSections
+            HomeMajorSectionIds.TRENDING -> showOnlineFeeds && showNeteaseTrending
+            HomeMajorSectionIds.RADAR -> showOnlineFeeds && showNeteaseRadar
+            HomeMajorSectionIds.RECOMMENDED -> showOnlineFeeds && showRecommendedCard
+            else -> true
         }
     }
+    val hasModCards = rememberHasModCards(ModCardPlaces.HOME)
+    val hasVisibleSections = hasModCards || !homeMods.isEmpty || if (isInternational) internationalLayout.visibleSections.isNotEmpty() else
+        showContinue || hasVisibleBiliMusicSections ||
+            (showOnlineFeeds && (showNeteaseTrending || showNeteaseRadar || showRecommendedCard))
+    val nativeRefresh = !offlineMode && (!isInternational || (ui.youtubeHomeEnabled && internationalLayout.hasOnlineSections))
+    val refreshHome = homeMods.refreshAfter { if (nativeRefresh) if (isInternational) vm.refreshYtMusicHome() else vm.refreshNeteaseHome() }
+    val isHomeRefreshing = ui.bydHomeRefreshing(isInternational, offlineMode) || homeMods.refreshing
+    // 隐藏标题栏时由 BYD 下拉刷新统一处理（含模组刷新），禁用上游 HomeRefreshBox 避免双层手势
+    val hiddenTitleBarMods = remember { HomeMods() }
+    val refreshBoxMods = if (showHomeTitleBar) homeMods else hiddenTitleBarMods
 
     Box(Modifier.fillMaxSize()) {
         Column(
@@ -393,8 +369,8 @@ fun HomeScreen(
                     }
                 }
                 HapticIconButton(
-                    enabled = !offlineMode && (!isInternational || (ui.youtubeHomeEnabled && internationalLayout.hasOnlineSections)),
-                    onClick = ::refreshHome
+                    enabled = nativeRefresh || homeMods.active,
+                    onClick = refreshHome
                 ) {
                     Icon(
                         imageVector = Icons.Filled.Refresh,
@@ -415,7 +391,8 @@ fun HomeScreen(
                 )
             }
 
-            Box(
+            HomeRefreshBox(
+                refreshBoxMods, refreshHome, atTop = { topAppBarState.collapsedFraction <= 0.01f },
                 modifier = Modifier
                     // 底部不留外边距，网格要延伸到手势条下方，末尾留白由 contentPadding 承担
                     .padding(start = pageHorizontalPadding, end = pageHorizontalPadding, top = 4.dp)
@@ -442,7 +419,7 @@ fun HomeScreen(
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
-                    return@Box
+                    return@HomeRefreshBox
                 }
 
                 val miniPlayerHeight = LocalMiniPlayerHeight.current
@@ -481,6 +458,7 @@ fun HomeScreen(
                     radarPlaylistListState = radarPlaylistListState,
                     loadingText = homeLoadingText,
                     registerKey = ::registerGridItemKey,
+                    arrangement = arrangement,
                     onBiliMusicRankMore = { onBiliMusicRankMore(ui.biliMusicRank.type) },
                     onBiliMusicHotMore = onBiliMusicHotMore,
                     onBiliMusicRankPlay = onBiliMusicRankPlay,
@@ -489,49 +467,52 @@ fun HomeScreen(
                     onRetryBiliMusicRank = { vm.loadBiliMusicRank(force = true) },
                     onRetryBiliMusicHot = { vm.loadBiliMusicHot(force = true) },
                     onSongSectionMore = onNeteaseSongSectionMore,
-                    onPlaylistSectionMore = onNeteasePlaylistSectionMore
+                    onPlaylistSectionMore = onNeteasePlaylistSectionMore,
+                    mods = homeMods
                 )
 
                 val homeGridContent: @Composable () -> Unit = {
-                    LazyVerticalGrid(
-                        state = gridState,
-                        columns = gridColumns,
-                        contentPadding = PaddingValues(
-                            start = gridContentPadding,
-                            end = gridContentPadding,
-                            top = gridContentPadding,
-                            bottom = gridContentPadding + miniPlayerHeight + 4.dp
-                        ),
-                        verticalArrangement = Arrangement.spacedBy(if (cleanStyle && !isTabletLayout) 10.dp else gridSpacing),
-                        horizontalArrangement = Arrangement.spacedBy(gridSpacing),
-                        modifier = Modifier.fillMaxSize()
-                    ) {
-                        if (isInternational) {
-                            addInternationalHome(
-                                env = majorEnv, shelves = shelves, recommendations = feed,
-                                onSelectKind = { homeKind = it },
-                                actions = InternationalHomeActions(
-                                    onRetry = vm::refreshYtMusicHome,
-                                    onRetryContinuation = vm::retryYouTubeHomeContinuation,
-                                    onEnableYouTube = onOpenGeneralSettings,
-                                    onSignIn = onOpenAccounts
-                                )
+                val rowSpacing = if (cleanStyle && !isTabletLayout) 10.dp else gridSpacing
+                LazyVerticalGrid(
+                    state = gridState,
+                    columns = gridColumns,
+                    contentPadding = PaddingValues(
+                        start = gridContentPadding,
+                        end = gridContentPadding,
+                        top = homeGridTop(gridContentPadding, rowSpacing, hasModCards),
+                        bottom = gridContentPadding + miniPlayerHeight + 4.dp
+                    ),
+                    verticalArrangement = Arrangement.spacedBy(rowSpacing),
+                    horizontalArrangement = Arrangement.spacedBy(gridSpacing),
+                    modifier = Modifier.fillMaxSize()
+                ) {
+                    homeModCards(hasModCards, ::registerGridItemKey, offlineMode)
+                    if (isInternational) {
+                        addInternationalHome(
+                            env = majorEnv, shelves = shelves, recommendations = feed,
+                            onSelectKind = { homeKind = it },
+                            actions = InternationalHomeActions(
+                                onRetry = vm::refreshYtMusicHome,
+                                onRetryContinuation = vm::retryYouTubeHomeContinuation,
+                                onEnableYouTube = onOpenGeneralSettings,
+                                onSignIn = onOpenAccounts
                             )
-                        } else majorOrder.forEach { majorId ->
-                            when (majorId) {
-                                HomeMajorSectionIds.CONTINUE -> addHomeContinueBlock(majorEnv)
-                                HomeMajorSectionIds.BILIBILI -> addHomeBiliMusicBlock(majorEnv)
-                                HomeMajorSectionIds.TRENDING -> addHomeTrendingBlock(majorEnv)
-                                HomeMajorSectionIds.RADAR -> addHomeRadarBlock(majorEnv)
-                                HomeMajorSectionIds.RECOMMENDED -> addHomeRecommendedBlock(majorEnv)
-                            }
+                        )
+                    } else majorOrder.forEach { majorId ->
+                        if (!homeMods.add(this, majorId, majorEnv)) when (majorId) {
+                            HomeMajorSectionIds.CONTINUE -> addHomeContinueBlock(majorEnv)
+                            HomeMajorSectionIds.BILIBILI -> addHomeBiliMusicBlock(majorEnv)
+                            HomeMajorSectionIds.TRENDING -> addHomeTrendingBlock(majorEnv)
+                            HomeMajorSectionIds.RADAR -> addHomeRadarBlock(majorEnv)
+                            HomeMajorSectionIds.RECOMMENDED -> addHomeRecommendedBlock(majorEnv)
                         }
                     }
+                }
                 }
                 BydHomeRefreshBox(
                     enabled = !showHomeTitleBar,
                     isRefreshing = isHomeRefreshing,
-                    onRefresh = ::refreshHome
+                    onRefresh = refreshHome
                 ) {
                     homeGridContent()
                 }
@@ -563,7 +544,7 @@ internal fun <T> LazyGridScope.sectionContent(
     when {
         section.items.isNotEmpty() -> content()
         section.loading -> {
-            item(
+            homeItem(
                 key = registerKey("$keyPrefix:loading"),
                 span = { GridItemSpan(maxLineSpan) },
                 contentType = HomeContentTypeLoading
@@ -573,7 +554,7 @@ internal fun <T> LazyGridScope.sectionContent(
         }
 
         errorDetail != null -> {
-            item(
+            homeItem(
                 key = registerKey("$keyPrefix:error"),
                 span = { GridItemSpan(maxLineSpan) },
                 contentType = HomeContentTypeError
@@ -598,7 +579,7 @@ internal fun LazyGridScope.addNeteaseSongSection(
     offlineMode: Boolean,
     onHeaderClick: (() -> Unit)? = null
 ) {
-    item(
+    homeItem(
         key = registerKey("$sectionKey:header"),
         span = { GridItemSpan(maxLineSpan) },
         contentType = HomeContentTypeHeader
@@ -616,7 +597,7 @@ internal fun LazyGridScope.addNeteaseSongSection(
         keyPrefix = sectionKey,
         registerKey = registerKey
     ) {
-        item(
+        homeItem(
             key = registerKey("$sectionKey:content"),
             span = { GridItemSpan(maxLineSpan) },
             contentType = HomeContentTypeSongPager
@@ -645,7 +626,7 @@ internal fun LazyGridScope.addNeteasePlaylistSection(
     offlineMode: Boolean,
     onHeaderClick: (() -> Unit)? = null
 ) {
-    item(
+    homeItem(
         key = registerKey("$sectionKey:header"),
         span = { GridItemSpan(maxLineSpan) },
         contentType = HomeContentTypeHeader
@@ -659,7 +640,7 @@ internal fun LazyGridScope.addNeteasePlaylistSection(
     when {
         sectionState.section.items.isNotEmpty() -> {
             sectionState.section.items.forEach { playlist ->
-                item(
+                homeItem(
                     key = registerKey(
                         homeNeteasePlaylistScrollKey(sectionKey, playlist.id)
                     ),
@@ -676,7 +657,7 @@ internal fun LazyGridScope.addNeteasePlaylistSection(
             }
         }
         sectionState.section.loading -> {
-            item(
+            homeItem(
                 key = registerKey("$sectionKey:loading"),
                 span = { GridItemSpan(maxLineSpan) },
                 contentType = HomeContentTypeLoading
@@ -685,7 +666,7 @@ internal fun LazyGridScope.addNeteasePlaylistSection(
             }
         }
         sectionState.section.error != null -> {
-            item(
+            homeItem(
                 key = registerKey("$sectionKey:error"),
                 span = { GridItemSpan(maxLineSpan) },
                 contentType = HomeContentTypeError
