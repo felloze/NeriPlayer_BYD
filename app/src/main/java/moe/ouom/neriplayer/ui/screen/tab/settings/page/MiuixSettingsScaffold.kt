@@ -627,6 +627,7 @@ internal fun MiuixSettingsResponsiveDetailScaffold(
     detailTopAppBarStates: Map<SettingsPage, TopAppBarState>? = null,
     // 浮在详情页之上、不随列表滚动的内容（例如多选操作条），参数是当前详情页
     overlay: @Composable BoxScope.(SettingsPage?) -> Unit = {},
+    backTargetOf: (SettingsPage) -> SettingsPage? = SettingsPage::backTargetPage,
     content: LazyListScope.() -> Unit
 ) {
     if (!splitLayout) {
@@ -682,7 +683,8 @@ internal fun MiuixSettingsResponsiveDetailScaffold(
                     activePage = selectedPage,
                     isolateAdvancedGlassTransitions = isolateAdvancedGlassTransitions,
                     backEnabled = showSplitDetailBackButton,
-                    onBack = onBack
+                    onBack = onBack,
+                    backTargetOf = backTargetOf
                 ) { page ->
                     if (page != null) {
                         MiuixSettingsDetailScaffold(
@@ -693,7 +695,7 @@ internal fun MiuixSettingsResponsiveDetailScaffold(
                             showBackButton = if (page == selectedPage) {
                                 showSplitDetailBackButton
                             } else {
-                                page.backTargetPage() != null
+                                backTargetOf(page) != null
                             },
                             compactTitleBar = !showHomeTitleBar
                         ) {

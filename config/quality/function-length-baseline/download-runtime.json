@@ -6,9 +6,6 @@
   "modules/download/runtime/src/main/java/moe/ouom/neriplayer/core/download/cleanup/ManagedDownloadFullDeleteOwnership.kt": {
     "planOwnedFullLibraryDeletion(ManagedFullDeleteInventory,Collection<DownloadedSongDeleteTarget>,Collection<DownloadedSong>,Set<String>)": 153
   },
-  "modules/download/runtime/src/main/java/moe/ouom/neriplayer/core/download/execution/worker/ForegroundDownloadWorker.kt": {
-    "ForegroundDownloadWorker.doWork()": 135
-  },
   "modules/download/runtime/src/main/java/moe/ouom/neriplayer/core/download/metadata/DownloadedAudioMetadataStore.kt": {
     "DownloadedAudioMetadataStore.persist(Context,StoredEntry,SongItem,DownloadedSidecarReferences?,Boolean,DownloadedAudioEmbeddingState?,Boolean,String?,String?,RestorableMetadataClearPolicy,DownloadedAudioMetadata?)": 221
   },
@@ -39,9 +36,6 @@
   },
   "modules/download/runtime/src/main/java/moe/ouom/neriplayer/core/download/storage/tree/ManagedDownloadTreeDirectories.kt": {
     "ManagedDownloadTreeDirectories.refreshDownloadLibraryEntries(Context,ManagedDownloadRootHandle)": 126
-  },
-  "modules/download/runtime/src/main/java/moe/ouom/neriplayer/core/player/download/batch/AudioDownloadBatchCoordinator.kt": {
-    "AudioDownloadBatchCoordinator.downloadPlaylist(Context,List<SongItem>,Int,Map<String,Long>,suspend(SongItem)->Unit,suspend(SongItem)->Unit,suspend(SongItem,Throwable)->Unit,suspend(SongItem)->Unit,suspend(SongItem)->Unit)": 296
   },
   "modules/download/runtime/src/main/java/moe/ouom/neriplayer/core/player/download/lyrics/AudioDownloadLyricsCoordinator.kt": {
     "AudioDownloadLyricsCoordinator.download(Context,SongItem,String,String,Boolean,Long?,Long?,Boolean,String?,suspend(songKey:String,stage:String,batchSessionId:Long?,attemptId:Long?,requireActiveAttempt:Boolean,operationId:String?)->Unit,(songKey:String,stage:String,batchSessionId:Long?,attemptId:Long?,requireActiveAttempt:Boolean,operationId:String?,block:()->String?)->String?,(songKey:String,operationId:String?,sidecarReferences:DownloadedSidecarReferences)->Unit)": 280

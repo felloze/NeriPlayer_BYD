@@ -17,7 +17,7 @@
     "PlayerLyricsProvider.getYouTubeMusicLyrics(SongItem,YouTubeMusicClient,LrcLibLyricsRepository,EditableLyricsMatcher,Boolean,LruCache<String,YouTubeMusicLyricsCacheEntry>,String?)": 181
   },
   "modules/playback/runtime/src/main/java/moe/ouom/neriplayer/core/player/service/AudioPlayerService.kt": {
-    "AudioPlayerService.finishPlayerRuntimeSetup()": 323,
+    "AudioPlayerService.finishPlayerRuntimeSetup()": 321,
     "AudioPlayerService.onStartCommand(Intent?,Int,Int)": 206
   },
   "modules/playback/runtime/src/main/java/moe/ouom/neriplayer/core/player/service/lyrics/XiaomiSuperIslandLyricBridge.kt": {
