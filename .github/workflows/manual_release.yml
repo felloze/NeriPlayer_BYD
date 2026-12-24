@@ -6,7 +6,7 @@ on:
       target_ref:
         description: Branch, tag, or commit SHA to release
         required: true
-        default: master
+        default: byd
         type: string
       test_release:
         description: Build unsigned test APKs and create only a draft prerelease
