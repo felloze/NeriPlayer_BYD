@@ -338,7 +338,8 @@ internal object BydVoiceController {
             "collect" -> withPlayer(context, method) { PlayerManager.addCurrentToFavorites() }
             "unCollect" -> withPlayer(context, method) { PlayerManager.removeCurrentFromFavorites() }
             "playRandom" -> handlePlayRandom(context, method, param)
-            "playRecommend", "playGuessYouLike" -> handleRecommend(context, method, param)
+            "playRecommend" -> handleRecommend(context, method, param)
+            "playGuessYouLike" -> handleGuessYouLike(context, method, param)
             "searchMusic" -> handleSearchOperation(context, method, param)
             "playMySongList" -> handleMySongList(context, method, param)
             "playSongSheet" -> handleSongSheet(context, method, param)
@@ -460,6 +461,11 @@ internal object BydVoiceController {
 
     private suspend fun handleRecommend(context: Context, method: String, param: String): String {
         val target = resolveBydVoicePlayTarget(param) ?: BydVoicePlayTarget.DAILY_RECOMMEND
+        return playRecommendationTarget(context, method, target)
+    }
+
+    private suspend fun handleGuessYouLike(context: Context, method: String, param: String): String {
+        val target = resolveBydVoicePlayTarget(param) ?: BydVoicePlayTarget.PRIVATE_ROAMING
         return playRecommendationTarget(context, method, target)
     }
 
