@@ -265,10 +265,23 @@ internal object BydVoiceController {
     ): String {
         NPLogger.i(TAG, "request kind=$kind method=$method param=${param.take(500)}")
         ensureAppReady(context)
-        return when (kind) {
+        val result = when (kind) {
             BydVoiceKind.CONTROL -> handleControl(context, method, param)
             BydVoiceKind.OPERATION -> handleOperation(context, method, param)
             BydVoiceKind.QUERY -> handleQuery(context, method, param)
+        }
+        logResult(method, result)
+        return result
+    }
+
+    private fun logResult(method: String, resultJson: String) {
+        val json = runCatching { JSONObject(resultJson) }.getOrNull()
+        val code = json?.optInt("code", -1) ?: -1
+        val msg = json?.optString("msg").orEmpty()
+        if (code == BydVoiceProtocol.CODE_SUCCESS) {
+            NPLogger.i(TAG, "result method=$method code=$code msg=${msg.take(120)}")
+        } else {
+            NPLogger.w(TAG, "result method=$method code=$code msg=${msg.take(200)}")
         }
     }
 
@@ -325,10 +338,11 @@ internal object BydVoiceController {
             "collect" -> withPlayer(context, method) { PlayerManager.addCurrentToFavorites() }
             "unCollect" -> withPlayer(context, method) { PlayerManager.removeCurrentFromFavorites() }
             "playRandom" -> handlePlayRandom(context, method, param)
-            "playRecommend" -> handleRecommend(context, method, param)
+            "playRecommend", "playGuessYouLike" -> handleRecommend(context, method, param)
             "searchMusic" -> handleSearchOperation(context, method, param)
             "playMySongList" -> handleMySongList(context, method, param)
-            "playFavorite" -> handleFavorites(context, method)
+            "playSongSheet" -> handleSongSheet(context, method, param)
+            "playCollect", "playFavorite" -> handleFavorites(context, method)
             "playLately",
             "openLately", "openFavorite", "openCollect" ->
                 BydVoiceProtocol.resultJson(method, BydVoiceProtocol.CODE_NOT_SUPPORTED)
@@ -466,6 +480,30 @@ internal object BydVoiceController {
             return handleMyPlaylists(context, method)
         }
         return handleNamedPlaylist(context, method, playlistName)
+    }
+
+    private suspend fun handleSongSheet(context: Context, method: String, param: String): String {
+        if (extractPlayListName(param).isNotBlank()) {
+            return handleMySongList(context, method, param)
+        }
+        val playListType = normalizeBydVoiceText(extractPlayListType(param))
+        return when {
+            playListType.contains("收藏") || playListType.contains("喜欢") ->
+                handleFavorites(context, method)
+            else -> handleMyPlaylists(context, method)
+        }
+    }
+
+    private fun extractPlayListType(param: String): String {
+        val trimmed = param.trim()
+        if (trimmed.isEmpty()) return ""
+        val json = runCatching { JSONObject(trimmed) }.getOrNull() ?: return trimmed.trim('"')
+        return firstNonBlank(
+            json.optString("playListType"),
+            json.optString("playlistType"),
+            json.optString("listType"),
+            json.optString("type")
+        )
     }
 
     private fun extractPlayListName(param: String): String {
