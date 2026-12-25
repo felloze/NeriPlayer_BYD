@@ -5,6 +5,7 @@ on:
     branches:
       - master
       - byd
+      - sync/upstream
     paths-ignore:
       - '**/*.md'
       - '.github/ISSUE_TEMPLATE/**'
