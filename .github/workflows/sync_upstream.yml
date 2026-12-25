@@ -15,17 +15,17 @@ concurrency:
 env:
   UPSTREAM_URL: https://github.com/cwuom/NeriPlayer.git
   UPSTREAM_BRANCH: master
-  TARGET_BRANCH: byd
+  TARGET_BRANCH: sync/upstream
 
 jobs:
   sync:
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:
-      - name: Checkout byd
+      - name: Checkout sync/upstream
         uses: actions/checkout@v5
         with:
-          ref: byd
+          ref: sync/upstream
           fetch-depth: 0
 
       - name: Restore rerere cache
@@ -168,8 +168,8 @@ jobs:
 
           处理方法：
           1. 在本地执行 \`git fetch upstream master\`（如未添加 remote 先执行 \`git remote add upstream https://github.com/cwuom/NeriPlayer.git\`）。
-          2. 在 \`byd\` 分支执行 \`git merge upstream/master\`，手动解决冲突后提交。
-          3. 执行 \`git push origin byd\`，之后自动同步会继续正常工作。
+          2. 在 \`sync/upstream\` 分支执行 \`git merge upstream/master\`，手动解决冲突后提交。
+          3. 执行 \`git push origin sync/upstream\`，之后自动同步会继续正常工作。
           EOF
           )"
           else
