@@ -50,6 +50,8 @@ If you run into a problem with a Nightly prerelease, you’re welcome to [report
 
 > CI on the master branch uploads an `arm64-v8a` APK by default.
 
+**iPhone and iPad**: stable releases and Nightlies also carry the iOS preview, a file with `iOS-preview` in its name that ends in `.ipa`. For the latest changes, download `neri-ios-preview` from the most recent successful [iOS preview](https://github.com/cwuom/NeriPlayer/actions/workflows/ios_ipa.yml) build. The preview has not been tested thoroughly, and you sign it with your own Apple ID to install it. [Follow these steps](../README_EN.md#iphone-and-ipad-preview).
+
 ### d. Local build
 
 1. Clone the repository and initialize submodules:
@@ -86,7 +88,8 @@ For release build and signing details, see [CONTRIBUTING_EN.md](../CONTRIBUTING_
 ### 🎧 Playback and audio quality
 
 - **Multi-source and local playback**: NetEase Cloud Music, Bilibili, YouTube Music, and local audio share one queue.
-- **Custom bottom toolbar**: search Settings for "toolbar" to choose one to six buttons for Now Playing and Lyrics, and drag the handles to reorder them. Hidden actions stay under More. On phones, swipe left for lyrics and right to return to the cover.
+- **Custom bottom toolbar**: search Settings for "toolbar" to choose one to nine buttons for Now Playing and Lyrics. Drag the handles to reorder them. More contains unpinned actions and those that do not fit. On phones, swipe left for lyrics and right to return to the cover.
+- **Speed and presets**: pin Speed, Presets or both. Tap Speed to pick a rate, drag the slider or select 1× for normal playback. Tap Presets to change the sound for the current output or turn effects off to compare. Both panels share your settings. LAN rooms control speed centrally. USB exclusive and 32-bit high-resolution output bypass speed changes. While casting, these controls apply only to local playback.
 - **Playback fallback**: NetEase lowers quality first; with the Bilibili fallback on, candidates are matched by title, artist, and duration, and repeated failures are skipped.
 - **YouTube Music compatibility**: valid identity cookies are kept and rotated; if a cached `player.js` or playback candidate fails, playback falls back to EJS / HLS.
 - **Audio effects**: self-built DSP with built-in presets, a 10-band equalizer, AutoEQ import, per-track loudness leveling (remembers each song, reads ReplayGain tags, per-source offsets), and 32-bit high-resolution output. Everything is bypassed when off.
@@ -106,6 +109,7 @@ For release build and signing details, see [CONTRIBUTING_EN.md](../CONTRIBUTING_
 - **Always calibrate lyric timing**: once enabled under generated word timing, lyrics that already have word times are also checked against the vocals. When one fixed offset explains the difference, the lyrics are only shifted; otherwise every word is timed again. The original times can be restored at any point.
 - **Line spacing**: set it between 50% and 200% in Settings → Lyrics → Lyrics and fonts. It applies to the player page, full-screen lyrics, and floating lyrics together and leaves the text size unchanged. The side island keeps its own fixed layout.
 - **CC subtitle lyrics**: Bilibili songs can use the video's CC subtitles, with track selection and an auto-generated fallback.
+- **Simplified/Traditional conversion**: shows Chinese lyrics in the script of your system language (or of the app language, if you picked Simplified or Traditional Chinese in the app), with separate forms for Taiwan and Hong Kong, and picks characters by the word (头发 → 頭髮, 以后 → 以後). It applies everywhere lyrics are shown, from the playback page to floating and Bluetooth lyrics, and leaves the kanji in Japanese lyrics alone. Only the display changes: saved, downloaded, and edited lyrics keep the original text, while lyric cards and copied text match what is on screen. Off by default; turn it on under “Settings → Lyrics” or in the lyric settings of the playback page. It is hidden when the system languages do not include Chinese.
 - **Sources and editing**: automatic source preference (NetEase Cloud Music / Kugou / QQ Music / LRCLIB / AMLL), plus manual matching and editing.
 - **External output**: floating lyrics, status-bar lyrics, SuperLyric, Lyricon, Bluetooth lyrics, and car display.
 - **Side island**: another way to show floating lyrics, under “Settings → Floating and external lyrics → Display”. Lyrics run down the side of the screen and light up as they are sung; lines without word times advance evenly over the line.
@@ -146,7 +150,7 @@ For release build and signing details, see [CONTRIBUTING_EN.md](../CONTRIBUTING_
 - After signing in, you can turn on [NetEase playlist sync](./images/netease-playlist-sync.png) separately on the same page. Using the heart on a playlist or its long-press menu saves the change locally, then adds or removes that playlist in your NetEase favorites. Existing favorites are not uploaded, and bulk removal stays local. If you are offline or sync fails, the local change is kept without automatic retries.
 - **GitHub / WebDAV sync**: playlists, favorites, recent plays, deletion records, and playback stats, stored on remotes you own.
 - **Playback stats**: explore track, artist, and album rankings, listening days, and listening by weekday and hour. Browse by day, week, month, year, or a custom date range. With sync enabled, recorded hourly totals are available across devices. Each listening interval's exact start and end times stay on the device that recorded it.
-- **Music moods** lets you explore the different moods in each song. On-device analysis combines audio with common expressions in Chinese, Japanese, English and Korean lyrics. When lyrics are missing, the title provides a weak clue. Playback stats summarise moods, genres and tags by listening time. Select a mood to see its songs.
+- **Music moods** lets you explore the different moods in each song. On-device analysis combines audio with common expressions in Chinese, Japanese, English and Korean lyrics. When lyrics are missing, the title provides a weak clue. Playback stats summarise moods, genres and tags by listening time. Select a mood to see its songs. With sync enabled, the recognised moods, tags and tempo travel with the listening statistics, so other devices do not have to analyse the songs again; highlight positions are still found on each device.
 - **Traffic stats**: split into Wi-Fi, mobile, and roaming.
 - **Backup and restore**: playlist JSON import and export.
 - **Configuration export**: excludes login state by default; optionally encrypted with auth included.
@@ -477,5 +481,6 @@ For the full protocol, event model, and deployment details, see [np-submodule/Ne
 
 - Enable developer mode first (tap the **version number** 7 times in Settings). It turns on plain file logging, and crash logs are saved separately.
 - Open an [issue](https://github.com/cwuom/NeriPlayer/issues) with the OS version, device model, app version, reproduction steps, and relevant logs.
+- For the iOS preview, use [this form](https://github.com/cwuom/NeriPlayer/issues/new?template=ios-bug-report.yml). The log is under Settings → General → App log. Export it before closing the app and attach it.
 - Filter logs on Windows: `adb logcat | findstr NeriPlayer`
 - Filter logs on Linux / macOS: `adb logcat | grep NeriPlayer`

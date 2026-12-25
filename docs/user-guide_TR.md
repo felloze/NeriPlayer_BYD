@@ -49,6 +49,8 @@ Bir Nightly ön sürümünde sorunla karşılaşırsanız, [her zaman bildirebil
 
 > master dalındaki CI varsayılan olarak bir `arm64-v8a` APK yükler.
 
+**iPhone ve iPad**: kararlı sürümler ve Nightly sürümleri iOS önizlemesini de içerir; dosyanın adında `iOS-preview` geçer ve `.ipa` ile biter. En yeni değişiklikler için son başarılı [iOS preview](https://github.com/cwuom/NeriPlayer/actions/workflows/ios_ipa.yml) derlemesinden `neri-ios-preview` dosyasını indirin. Önizleme henüz yeterince test edilmemiştir ve yüklemek için kendi Apple kimliğinizle imzalamanız gerekir. [Adımlar burada](../README_TR.md#iphone-ve-ipad-önizleme).
+
 ### d. Yerel derleme
 
 1. Depoyu klonlayın ve alt modülleri başlatın:
@@ -105,6 +107,7 @@ Release derlemesi ve imzalama ayrıntıları için [CONTRIBUTING_EN.md](../CONTR
 - **Şarkı sözü zamanını her zaman kalibre et**: Otomatik kelime zamanlaması altında açıldığında, kendi kelime zamanı olan sözler de vokalle karşılaştırılır. Fark tek bir sabit kaymayla açıklanıyorsa sözler yalnızca kaydırılır; aksi halde her kelimenin zamanı yeniden hesaplanır. Özgün zamanlara istendiği an dönülebilir.
 - **Satır aralığı**: **Ayarlar → Şarkı sözleri → Sözler ve yazı tipleri** bölümünden %50–%200 arasında ayarlanır. Oynatıcı sayfası, tam ekran sözler ve yüzen sözlerde birlikte geçerlidir; yazı boyutu değişmez. Yan ada görünümünün yerleşimi sabittir ve bundan etkilenmez.
 - **CC altyazı sözleri**: Bilibili şarkıları, parça seçimi ve otomatik oluşturulan yedek ile videonun CC altyazılarını kullanabilir.
+- **Basitleştirilmiş/Geleneksel Çince dönüşümü**: Çince sözleri sistem dilinizin yazısıyla gösterir (uygulama dili olarak Basitleştirilmiş veya Geleneksel Çince seçtiyseniz onunla); Tayvan ve Hong Kong için ayrı biçimler kullanır ve karakterleri sözcüğe göre seçer (头发 → 頭髮, 以后 → 以後). Sözlerin gösterildiği her yerde geçerlidir ve Japonca sözlerdeki kanjilere dokunmaz. Yalnızca görünüm değişir; kaydedilen, indirilen ve düzenlenen sözler özgün kalır, söz kartları ve kopyalanan metin ise ekrandakiyle aynıdır. Varsayılan olarak kapalıdır; sistem dilleri arasında Çince yoksa gösterilmez.
 - **Kaynaklar ve düzenleme**: Otomatik kaynak tercihi (NetEase Cloud Music / Kugou / QQ Music / LRCLIB / AMLL), ayrıca manuel eşleştirme ve düzenleme.
 - **Harici çıktı**: Yüzen şarkı sözleri, durum çubuğu sözleri, SuperLyric, Lyricon, Bluetooth sözleri ve araç ekranı.
 - **ColorOS kilit ekranı sözleri**: Deneyseldir; Root veya Shizuku gerektirir ve ROM desteğine bağlıdır.
@@ -137,7 +140,7 @@ Release derlemesi ve imzalama ayrıntıları için [CONTRIBUTING_EN.md](../CONTR
 
 - **GitHub / WebDAV senkronizasyonu**: Çalma listeleri, favoriler, son çalınanlar, silme kayıtları ve oynatma istatistikleri kendi sahip olduğunuz uzak sunucularda saklanır.
 - **Oynatma istatistikleri**: Parça, sanatçı ve albüm sıralamalarını, dinleme günlerini ve hafta içi gün ve saate göre dinlemeleri keşfedin. Güne, haftaya, aya, yıla veya özel bir tarih aralığına göre göz atın. Senkronizasyon etkinken kaydedilen saatlik toplamlar cihazlar arasında kullanılabilir. Her dinleme aralığının kesin başlangıç ve bitiş zamanları yalnızca onu kaydeden cihazda kalır.
-- **Müzik ruh halleri** bir şarkıda birden fazla olabilir. Cihazdaki analiz, sesin yanı sıra Çince, Japonca, İngilizce ve Korece şarkı sözlerindeki yaygın ifadeleri de değerlendirir. Şarkı sözleri yoksa başlık yalnızca yardımcı bir ipucu sağlar. Oynatma istatistikleri ruh hallerini, türleri ve etiketleri dinleme süresine göre özetler.
+- **Müzik ruh halleri** bir şarkıda birden fazla olabilir. Cihazdaki analiz, sesin yanı sıra Çince, Japonca, İngilizce ve Korece şarkı sözlerindeki yaygın ifadeleri de değerlendirir. Şarkı sözleri yoksa başlık yalnızca yardımcı bir ipucu sağlar. Oynatma istatistikleri ruh hallerini, türleri ve etiketleri dinleme süresine göre özetler. Eşitleme açıkken tanınan ruh halleri, etiketler ve tempo dinleme istatistikleriyle birlikte diğer cihazlara taşınır; şarkıların yeniden analiz edilmesi gerekmez. Doruk noktalarının yeri yine her cihazda ayrı bulunur.
 - **Trafik istatistikleri**: Wi-Fi, mobil ve dolaşım olarak ayrılır.
 - **Yedekleme ve geri yükleme**: Çalma listesi JSON içe ve dışa aktarma.
 - **Yapılandırma dışa aktarma**: Varsayılan olarak oturum açma durumunu hariç tutar; isteğe bağlı olarak kimlik doğrulama dahil edilerek şifrelenebilir.
@@ -457,5 +460,6 @@ Tam protokol, olay modeli ve dağıtım ayrıntıları için [np-submodule/NeriP
 
 - Önce geliştirici modunu etkinleştirin (**Ayarlar** içinde **sürüm numarası** alanına 7 kez dokunun). Bu işlem düz dosya günlüğünü açar ve çökme günlükleri ayrı olarak kaydedilir.
 - İşletim sistemi sürümü, cihaz modeli, uygulama sürümü, yeniden oluşturma adımları ve ilgili günlüklerle bir [issue](https://github.com/cwuom/NeriPlayer/issues) açın.
+- iOS önizlemesi için [bu formu](https://github.com/cwuom/NeriPlayer/issues/new?template=ios-bug-report.yml) kullanın. Günlük **Ayarlar → Genel → Çalışma günlükleri** altındadır; uygulamayı kapatmadan önce dışa aktarıp ekleyin.
 - Windows'ta günlükleri filtreleme: `adb logcat | findstr NeriPlayer`
 - Linux / macOS'ta günlükleri filtreleme: `adb logcat | grep NeriPlayer`
