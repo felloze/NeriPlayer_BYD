@@ -164,6 +164,7 @@ private val SettingSearchAliases = mapOf(
         "high quality",
         "acg"
     ),
+    "home_card_podcast" to listOf("podcast", "radio", "boke", "diantai", "播客", "电台"),
     "home_greeting_visible" to listOf(
         "greeting",
         "date",
@@ -262,6 +263,8 @@ private val SettingSearchAliases = mapOf(
         "歌单显示",
         "隐藏"
     ),
+    "home_podcast_order" to listOf("podcast order", "sub section", "reorder", "播客顺序", "子栏目"),
+    "home_podcast_hidden" to listOf("podcast visible", "hidden", "播客显示", "隐藏"),
     "show_cover_source_badge" to listOf("badge", "source", "cover", "biaoshi"),
     "always_use_new_tab_style" to listOf("tab", "bottom bar", "new ui"),
     "ui_style" to listOf("style", "theme", "clean", "apple", "ios", "material", "fengge", "jianjie", "风格", "简洁"),
@@ -373,6 +376,9 @@ private val SettingSearchAliases = mapOf(
     "playback_volume_normalization_enabled" to listOf("normalization", "loudness", "yinliang yizhi"),
     "playback_loudness_max_boost_db" to listOf("replaygain", "loudness", "boost", "zuida tisheng"),
     "playback_high_resolution_output_enabled" to listOf("32 bit", "float", "hires", "gao jiexi"),
+    "compatible_playback_enabled" to listOf(
+        "no sound", "silent", "compatibility", "ffmpeg", "没有声音", "无声", "解码", "meiyou shengyin", "jianrong"
+    ),
     "playback_volume_balance" to listOf("balance", "left right", "shengdao"),
     "keep_last_playback_progress" to listOf("resume", "progress", "jindu"),
     "remember_long_form_playback_progress" to listOf("podcast", "audiobook", "long form", "changyinpin"),

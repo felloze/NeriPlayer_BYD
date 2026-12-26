@@ -55,6 +55,7 @@ import androidx.compose.material.icons.rounded.Gavel
 import androidx.compose.material.icons.rounded.Gradient
 import androidx.compose.material.icons.rounded.GraphicEq
 import androidx.compose.material.icons.rounded.GroupAdd
+import androidx.compose.material.icons.rounded.Healing
 import androidx.compose.material.icons.rounded.Hearing
 import androidx.compose.material.icons.rounded.HighQuality
 import androidx.compose.material.icons.rounded.History
@@ -78,6 +79,7 @@ import androidx.compose.material.icons.rounded.NotificationsOff
 import androidx.compose.material.icons.rounded.Opacity
 import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.material.icons.rounded.PlayCircle
+import androidx.compose.material.icons.rounded.Podcasts
 import androidx.compose.material.icons.rounded.PowerSettingsNew
 import androidx.compose.material.icons.rounded.Radar
 import androidx.compose.material.icons.rounded.Recommend
@@ -110,6 +112,7 @@ import androidx.compose.material.icons.rounded.Timer
 import androidx.compose.material.icons.rounded.TouchApp
 import androidx.compose.material.icons.rounded.Translate
 import androidx.compose.material.icons.rounded.Tune
+import androidx.compose.material.icons.rounded.Tv
 import androidx.compose.material.icons.rounded.Update
 import androidx.compose.material.icons.rounded.Upload
 import androidx.compose.material.icons.rounded.Usb
@@ -166,6 +169,7 @@ internal fun settingGlyphFor(key: String): SettingGlyph? = bydSettingGlyphFor(ke
     "playback_service_idle_shutdown_minutes" -> g(Icons.Rounded.PowerSettingsNew, Red)
     "prefer_high_refresh_rate" -> g(Icons.Rounded.Speed, Orange)
     "hide_tablet_navigation_bar" -> g(Icons.Rounded.Fullscreen, Indigo)
+    "tv_interface" -> g(Icons.Rounded.Tv, Teal)
     "always_record_logs_enabled" -> g(Icons.Rounded.BugReport, Graphite)
     // app updates
     "app_update_check_enabled" -> g(Icons.Rounded.SystemUpdate, Green)
@@ -200,6 +204,7 @@ internal fun settingGlyphFor(key: String): SettingGlyph? = bydSettingGlyphFor(ke
     "playback_fade_in" -> g(Icons.AutoMirrored.Rounded.VolumeDown, Orange)
     "playback_crossfade_next" -> g(Icons.Rounded.Shuffle, Pink)
     "playback_high_resolution_output_enabled" -> g(Icons.Rounded.HighQuality, Orange)
+    "compatible_playback_enabled" -> g(Icons.Rounded.Healing, Teal)
     "playback_volume_normalization_enabled" -> g(Icons.Rounded.Equalizer, Green)
     "playback_loudness_max_boost_db", "playback_loudness_source_offsets" -> g(Icons.Rounded.Tune, Green)
     "playback_volume_balance" -> g(Icons.Rounded.Balance, Blue)
@@ -223,6 +228,7 @@ internal fun settingGlyphFor(key: String): SettingGlyph? = bydSettingGlyphFor(ke
     "home_card_trending" -> g(Icons.Rounded.Whatshot, Orange)
     "home_card_radar" -> g(Icons.Rounded.Radar, Teal)
     "home_card_recommended" -> g(Icons.Rounded.Recommend, Pink)
+    "home_card_podcast" -> g(Icons.Rounded.Podcasts, Purple)
     "home_card_bilibili" -> g(Icons.Rounded.LiveTv, Pink)
     "always_use_new_tab_style" -> g(Icons.Rounded.Tab, Indigo)
     // now playing

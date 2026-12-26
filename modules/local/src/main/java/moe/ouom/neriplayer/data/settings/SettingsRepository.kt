@@ -23,6 +23,7 @@ package moe.ouom.neriplayer.data.settings
  * Created: 2025/8/8
  */
 
+import moe.ouom.neriplayer.common.device.isLandscapeDevice
 import moe.ouom.neriplayer.data.model.settings.lyrics.LyricCardStyle
 import moe.ouom.neriplayer.data.model.settings.playback.PlaybackToolbarItem
 import kotlinx.coroutines.flow.onEach
@@ -120,6 +121,7 @@ import moe.ouom.neriplayer.data.model.settings.home.InternationalHomeLayout
 import moe.ouom.neriplayer.data.model.settings.home.InternationalHomeSectionIds
 import moe.ouom.neriplayer.data.model.settings.home.HomeRadarSubSectionIds
 import moe.ouom.neriplayer.data.model.settings.home.HomeRecommendedSubSectionIds
+import moe.ouom.neriplayer.data.model.settings.home.HomePodcastSubSectionIds
 import moe.ouom.neriplayer.data.model.settings.home.HomeTrendingSubSectionIds
 import moe.ouom.neriplayer.data.model.settings.home.encodeHomeSectionHidden
 import moe.ouom.neriplayer.data.model.settings.home.encodeHomeSectionOrder
@@ -147,7 +149,7 @@ private val FAVORITE_SYNC_ACCOUNT = longPreferencesKey("favorite_sync_netease_ac
 private val FAVORITE_SYNC_SHARED_IDS = stringSetPreferencesKey("favorite_sync_netease_shared_ids")
 
 class SettingsRepository(private val context: Context) {
-    private val autoSettingsRepository = AutoSettingsRepository(context)
+    internal val autoSettingsRepository = AutoSettingsRepository(context)
     private val autoSettingSpecRepository = AutoSettingSpecRepository(context)
     private val usbExclusiveSettingsStore = UsbExclusiveSettingsStore(context)
     private val isDimensityBuild = isCurrentBuildDimensity()
@@ -573,7 +575,7 @@ class SettingsRepository(private val context: Context) {
 
     private fun normalizeUiDensityScale(scale: Float): Float {
         val configuration = context.resources.configuration
-        return UiDensityScalePreference.forDevice(configuration.smallestScreenWidthDp, configuration.uiMode)
+        return UiDensityScalePreference.forDevice(configuration.smallestScreenWidthDp, configuration.uiMode, context.isLandscapeDevice())
             .normalize(scale)
     }
 
@@ -663,14 +665,11 @@ class SettingsRepository(private val context: Context) {
     val homeCardRecommendedFlow: Flow<Boolean> =
         autoSettingsRepository.homeCardRecommendedFlow
 
+    val homeCardPodcastFlow: Flow<Boolean> =
+        autoSettingsRepository.homeCardPodcastFlow
+
     val homeCardBilibiliFlow: Flow<Boolean> =
         autoSettingsRepository.homeCardBilibiliFlow
-
-    val homeGreetingVisibleFlow: Flow<Boolean> =
-        autoSettingsRepository.homeGreetingVisibleFlow
-
-    val homeTitleBarVisibleFlow: Flow<Boolean> =
-        autoSettingsRepository.homeTitleBarVisibleFlow
 
     val internationalHomeLayoutFlow: Flow<InternationalHomeLayout> =
         dataStoreSettingFlow(Preferences::toInternationalHomeLayout)
@@ -708,6 +707,16 @@ class SettingsRepository(private val context: Context) {
     val homeRecommendedHiddenFlow: Flow<Set<String>> =
         autoSettingsRepository.homeRecommendedHiddenFlow.map { raw ->
             parseHomeSectionHidden(raw, HomeRecommendedSubSectionIds.DEFAULT_ORDER)
+        }.distinctUntilChanged()
+
+    val homePodcastOrderFlow: Flow<List<String>> =
+        autoSettingsRepository.homePodcastOrderFlow.map { raw ->
+            parseHomeSectionOrder(raw, HomePodcastSubSectionIds.DEFAULT_ORDER)
+        }.distinctUntilChanged()
+
+    val homePodcastHiddenFlow: Flow<Set<String>> =
+        autoSettingsRepository.homePodcastHiddenFlow.map { raw ->
+            parseHomeSectionHidden(raw, HomePodcastSubSectionIds.DEFAULT_ORDER)
         }.distinctUntilChanged()
 
     /** 媒体库标签的自定义顺序，空列表表示跟随默认顺序。 */
@@ -1516,16 +1525,12 @@ class SettingsRepository(private val context: Context) {
         autoSettingsRepository.setHomeCardRecommended(enabled)
     }
 
+    suspend fun setHomeCardPodcast(enabled: Boolean) {
+        autoSettingsRepository.setHomeCardPodcast(enabled)
+    }
+
     suspend fun setHomeCardBilibili(enabled: Boolean) {
         autoSettingsRepository.setHomeCardBilibili(enabled)
-    }
-
-    suspend fun setHomeGreetingVisible(visible: Boolean) {
-        autoSettingsRepository.setHomeGreetingVisible(visible)
-    }
-
-    suspend fun setHomeTitleBarVisible(visible: Boolean) {
-        autoSettingsRepository.setHomeTitleBarVisible(visible)
     }
 
     suspend fun setInternationalHomeOrder(order: List<String>) {
@@ -1581,6 +1586,12 @@ class SettingsRepository(private val context: Context) {
         )
     }
 
+    suspend fun setHomePodcastOrder(order: List<String>) {
+        autoSettingsRepository.setHomePodcastOrder(
+            encodeHomeSectionOrder(order.ifEmpty { HomePodcastSubSectionIds.DEFAULT_ORDER })
+        )
+    }
+
     suspend fun setHomeTrendingSubSectionVisible(id: String, visible: Boolean) {
         updateHomeSectionHiddenAtomically(
             key = AutoSettingsKeys.HOME_TRENDING_HIDDEN,
@@ -1603,6 +1614,15 @@ class SettingsRepository(private val context: Context) {
         updateHomeSectionHiddenAtomically(
             key = AutoSettingsKeys.HOME_RECOMMENDED_HIDDEN,
             defaults = HomeRecommendedSubSectionIds.DEFAULT_ORDER,
+            id = id,
+            visible = visible
+        )
+    }
+
+    suspend fun setHomePodcastSubSectionVisible(id: String, visible: Boolean) {
+        updateHomeSectionHiddenAtomically(
+            key = AutoSettingsKeys.HOME_PODCAST_HIDDEN,
+            defaults = HomePodcastSubSectionIds.DEFAULT_ORDER,
             id = id,
             visible = visible
         )

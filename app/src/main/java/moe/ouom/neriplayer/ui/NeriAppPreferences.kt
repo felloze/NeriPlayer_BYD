@@ -16,6 +16,8 @@ import moe.ouom.neriplayer.data.model.settings.lyrics.DEFAULT_LYRIC_LINE_SPACING
 import moe.ouom.neriplayer.data.model.settings.playback.PlaybackPreferenceSnapshot
 import moe.ouom.neriplayer.data.model.settings.appearance.ThemePreferenceSnapshot
 import moe.ouom.neriplayer.data.settings.SettingsRepository
+import moe.ouom.neriplayer.data.settings.homeGreetingVisibleFlow
+import moe.ouom.neriplayer.data.settings.homeTitleBarVisibleFlow
 import moe.ouom.neriplayer.data.settings.appearance.AdvancedBlurQualityPreference
 import moe.ouom.neriplayer.data.settings.appearance.DEFAULT_ENHANCED_ADVANCED_BLUR_RADIUS_DP
 import moe.ouom.neriplayer.data.settings.appearance.ThemeDefaults
@@ -74,6 +76,7 @@ internal class NeriAppPreferences(
     showHomeTrendingCard: State<Boolean>,
     showHomeRadarCard: State<Boolean>,
     showHomeRecommendedCard: State<Boolean>,
+    homePodcastCardEnabled: State<Boolean>,
     homeBilibiliCardEnabled: State<Boolean>,
     showHomeGreeting: State<Boolean>,
     showHomeTitleBar: State<Boolean>,
@@ -119,6 +122,7 @@ internal class NeriAppPreferences(
     val showHomeTrendingCard by showHomeTrendingCard
     val showHomeRadarCard by showHomeRadarCard
     val showHomeRecommendedCard by showHomeRecommendedCard
+    val homePodcastCardEnabled by homePodcastCardEnabled
     val homeBilibiliCardEnabled by homeBilibiliCardEnabled
     val showHomeGreeting by showHomeGreeting
     val showHomeTitleBar by showHomeTitleBar
@@ -133,6 +137,8 @@ internal class NeriAppPreferences(
         get() = isAdvancedGlassBackendSupported(Build.VERSION.SDK_INT) && advancedBlurEnabled
     val hasCustomBackground: Boolean
         get() = backgroundImageUri != null
+    val showHomePodcastCard: Boolean
+        get() = homePodcastCardEnabled && internationalizationEnabled == false
     val showHomeBilibiliCard: Boolean
         get() = homeBilibiliCardEnabled && internationalizationEnabled == false
 
@@ -212,6 +218,7 @@ internal fun rememberNeriAppPreferences(
     val showHomeTrendingCard = repo.homeCardTrendingFlow.collectAsStateWithLifecycle(initialValue = true)
     val showHomeRadarCard = repo.homeCardRadarFlow.collectAsStateWithLifecycle(initialValue = true)
     val showHomeRecommendedCard = repo.homeCardRecommendedFlow.collectAsStateWithLifecycle(initialValue = true)
+    val homePodcastCardEnabled = repo.homeCardPodcastFlow.collectAsStateWithLifecycle(initialValue = true)
     val homeBilibiliCardEnabled = repo.homeCardBilibiliFlow.collectAsStateWithLifecycle(initialValue = true)
     val showHomeGreeting = repo.homeGreetingVisibleFlow.collectAsStateWithLifecycle(initialValue = true)
     val showHomeTitleBar = repo.homeTitleBarVisibleFlow.collectAsStateWithLifecycle(initialValue = true)
@@ -267,6 +274,7 @@ internal fun rememberNeriAppPreferences(
             showHomeTrendingCard = showHomeTrendingCard,
             showHomeRadarCard = showHomeRadarCard,
             showHomeRecommendedCard = showHomeRecommendedCard,
+            homePodcastCardEnabled = homePodcastCardEnabled,
             homeBilibiliCardEnabled = homeBilibiliCardEnabled,
             showHomeGreeting = showHomeGreeting,
             showHomeTitleBar = showHomeTitleBar,
@@ -309,7 +317,8 @@ internal fun rememberAppHomeAvailability(
         showRecommended = prefs.showHomeRecommendedCard,
         showContinue = prefs.showHomeContinueCard,
         hasRecentUsage = homeHasRecentUsage,
-        showBilibili = prefs.showHomeBilibiliCard
+        showBilibili = prefs.showHomeBilibiliCard,
+        showPodcast = prefs.showHomePodcastCard
     )
     val nativeAvailable = startupHomeAvailability(
         internationalizationEnabled, activeInternationalLayout,

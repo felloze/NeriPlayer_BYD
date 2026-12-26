@@ -575,6 +575,17 @@ object AutoSettingsSchema {
         )
 
         @AutoSetting(
+            key = "home_card_podcast",
+            type = SettingValueType.Boolean,
+            defaultBoolean = true,
+            order = 65,
+            ui = SettingUiType.Custom
+        )
+        val homeCardPodcast = autoSetting(
+            titleRes = CoreCommonR.string.podcast_tab
+        )
+
+        @AutoSetting(
             key = "home_card_bilibili",
             type = SettingValueType.Boolean,
             defaultBoolean = true,
@@ -588,7 +599,7 @@ object AutoSettingsSchema {
         @AutoSetting(
             key = "home_major_order",
             type = SettingValueType.String,
-            defaultString = "continue,radar,trending,recommended,bilibili",
+            defaultString = "continue,radar,trending,recommended,podcast,bilibili",
             order = 71,
             ui = SettingUiType.Custom
         )
@@ -667,6 +678,29 @@ object AutoSettingsSchema {
         )
 
         @AutoSetting(
+            key = "home_podcast_order",
+            type = SettingValueType.String,
+            defaultString = "podcast_recommended,podcast_hot",
+            order = 82,
+            ui = SettingUiType.Custom
+        )
+        val homePodcastOrder = autoSetting(
+            titleRes = CoreCommonR.string.settings_home_podcast_order,
+            descriptionRes = CoreCommonR.string.settings_home_podcast_order_desc
+        )
+
+        @AutoSetting(
+            key = "home_podcast_hidden",
+            type = SettingValueType.String,
+            defaultString = "",
+            order = 83,
+            ui = SettingUiType.Custom
+        )
+        val homePodcastHidden = autoSetting(
+            titleRes = CoreCommonR.string.settings_home_podcast_visible
+        )
+
+        @AutoSetting(
             key = "international_home_order",
             type = SettingValueType.String,
             order = 78,
@@ -735,30 +769,8 @@ object AutoSettingsSchema {
         )
         val modHomeHidden = autoSetting(titleRes = CoreCommonR.string.mod_source)
 
-        // BYD fork settings: high order keeps clear of upstream additions; keep this block at the end
-        @AutoSetting(
-            key = "home_greeting_visible",
-            type = SettingValueType.Boolean,
-            defaultBoolean = true,
-            order = 900,
-            ui = SettingUiType.Custom
-        )
-        val homeGreetingVisible = autoSetting(
-            titleRes = CoreCommonR.string.settings_home_greeting_visible,
-            descriptionRes = CoreCommonR.string.settings_home_greeting_visible_desc
-        )
-
-        @AutoSetting(
-            key = "home_title_bar_visible",
-            type = SettingValueType.Boolean,
-            defaultBoolean = true,
-            order = 901,
-            ui = SettingUiType.Custom
-        )
-        val homeTitleBarVisible = autoSetting(
-            titleRes = CoreCommonR.string.settings_home_title_bar_visible,
-            descriptionRes = CoreCommonR.string.settings_home_title_bar_visible_desc
-        )
+        @AutoSetting(key = "home_greeting_visible", type = SettingValueType.Boolean, defaultBoolean = true, order = 900, ui = SettingUiType.Custom) val homeGreetingVisible = autoSetting(titleRes = CoreCommonR.string.settings_home_greeting_visible, descriptionRes = CoreCommonR.string.settings_home_greeting_visible_desc)
+        @AutoSetting(key = "home_title_bar_visible", type = SettingValueType.Boolean, defaultBoolean = true, order = 901, ui = SettingUiType.Custom) val homeTitleBarVisible = autoSetting(titleRes = CoreCommonR.string.settings_home_title_bar_visible, descriptionRes = CoreCommonR.string.settings_home_title_bar_visible_desc)
     }
 
     /*

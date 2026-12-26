@@ -62,7 +62,7 @@ internal enum class SettingsCard(val page: SettingsPage, vararg rows: String) {
     PlaybackTransitions(Playback, "playback_fade_in", "playback_crossfade_next"),
     PlaybackOutput(
         Playback,
-        "playback_high_resolution_output_enabled", "playback_volume_normalization_enabled",
+        "playback_high_resolution_output_enabled", "compatible_playback_enabled", "playback_volume_normalization_enabled",
         "playback_loudness_max_boost_db", "manual:playback_loudness_source_offsets", "playback_volume_balance"
     ),
     PlaybackOtherApps(
@@ -158,7 +158,7 @@ internal enum class SettingsCard(val page: SettingsPage, vararg rows: String) {
     HomeSections(
         Personalization,
         "home_card_continue", "home_card_trending", "home_card_radar", "home_card_recommended",
-        "home_card_bilibili", "home_greeting_visible",
+        "home_card_podcast", "home_card_bilibili", "home_greeting_visible",
         "manual:international_home_spotlight", "manual:international_home_continue", "manual:international_home_feed",
         "manual:international_home_feed_track", "manual:international_home_feed_playlist",
         "manual:international_home_feed_album", "manual:international_home_feed_artist"

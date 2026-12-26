@@ -19,6 +19,8 @@ import moe.ouom.neriplayer.data.model.settings.home.HomeMajorSectionIds
 import moe.ouom.neriplayer.data.model.settings.home.InternationalHomeSectionIds
 import moe.ouom.neriplayer.data.model.settings.home.isModHomeKey
 import moe.ouom.neriplayer.data.settings.SettingsRepository
+import moe.ouom.neriplayer.data.settings.setHomeGreetingVisible
+import moe.ouom.neriplayer.data.settings.setHomeTitleBarVisible
 import moe.ouom.neriplayer.data.model.storage.StorageCacheClearOptions
 import moe.ouom.neriplayer.data.model.storage.PlayerCacheClearEstimate
 import moe.ouom.neriplayer.ui.feedback.AppFeedback
@@ -361,18 +363,21 @@ internal class AppHomeSettingsActions(
         HomeMajorSectionIds.TRENDING to repo::setHomeCardTrending,
         HomeMajorSectionIds.RADAR to repo::setHomeCardRadar,
         HomeMajorSectionIds.RECOMMENDED to repo::setHomeCardRecommended,
+        HomeMajorSectionIds.PODCAST to repo::setHomeCardPodcast,
         HomeMajorSectionIds.BILIBILI to repo::setHomeCardBilibili
     )
     private val subVisibility = mapOf(
         HomeMajorSectionIds.TRENDING to repo::setHomeTrendingSubSectionVisible,
         HomeMajorSectionIds.RADAR to repo::setHomeRadarSubSectionVisible,
         HomeMajorSectionIds.RECOMMENDED to repo::setHomeRecommendedSubSectionVisible,
+        HomeMajorSectionIds.PODCAST to repo::setHomePodcastSubSectionVisible,
         InternationalHomeSectionIds.FEED to repo::setInternationalHomeFeedKindVisible
     )
     private val subOrder = mapOf(
         HomeMajorSectionIds.TRENDING to repo::setHomeTrendingOrder,
         HomeMajorSectionIds.RADAR to repo::setHomeRadarOrder,
-        HomeMajorSectionIds.RECOMMENDED to repo::setHomeRecommendedOrder
+        HomeMajorSectionIds.RECOMMENDED to repo::setHomeRecommendedOrder,
+        HomeMajorSectionIds.PODCAST to repo::setHomePodcastOrder
     )
 
     override fun setMajorVisible(id: String, visible: Boolean) {

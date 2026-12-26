@@ -1,6 +1,7 @@
 package moe.ouom.neriplayer.core.di
 
 import moe.ouom.neriplayer.core.download.GlobalDownloadManager
+import moe.ouom.neriplayer.data.local.podcast.PodcastReadStateRepository
 import moe.ouom.neriplayer.data.local.playlist.MovedLocalSongsNotice
 import moe.ouom.neriplayer.data.local.playlist.NeteaseLibraryCopies
 import moe.ouom.neriplayer.data.local.songinfo.OnlineSongInfoStore
@@ -119,6 +120,8 @@ import moe.ouom.neriplayer.data.local.platform.bilibili.BiliVideoSkipRepositoryP
 import moe.ouom.neriplayer.platform.netease.NeteasePlaylistCacheRepository
 import moe.ouom.neriplayer.platform.netease.encyclopedia.NeteaseSongEncyclopediaRepository
 import moe.ouom.neriplayer.platform.netease.encyclopedia.SongEncyclopediaRepository
+import moe.ouom.neriplayer.platform.netease.podcast.NeteaseClientPodcastRequests
+import moe.ouom.neriplayer.platform.netease.podcast.NeteasePodcastRepository
 import moe.ouom.neriplayer.platform.netease.playmode.NeteasePlaymodeIntelligenceRepository
 import moe.ouom.neriplayer.platform.youtube.playlist.YouTubeMusicPlaylistCacheRepository
 import moe.ouom.neriplayer.data.playlist.usage.LocalPlaylistPlaybackStatsRepository
@@ -147,6 +150,7 @@ import moe.ouom.neriplayer.platform.youtube.api.transport.isYouTubeInnertubeHost
 import moe.ouom.neriplayer.platform.youtube.api.transport.shouldApplyYouTubeRequestAuth
 import moe.ouom.neriplayer.platform.youtube.config.YouTubeFeatureDisabledException
 import moe.ouom.neriplayer.platform.youtube.config.YouTubeFeatureGate
+import moe.ouom.neriplayer.common.device.deviceDisplayName
 import moe.ouom.neriplayer.common.logging.NPLogger
 import moe.ouom.neriplayer.platform.comments.CommentMemoryCache
 import moe.ouom.neriplayer.data.model.comments.CommentPlatform
@@ -505,7 +509,7 @@ object AppContainer {
 
     // 网络客户端
     val neteaseClient by lazy {
-        NeteaseClient {
+        NeteaseClient(deviceName = { deviceDisplayName(applicationContext) }) {
             NeteaseYdDeviceTokenProvider(applicationContext)
                 .getCommentToken()
         }.also { client ->
@@ -514,6 +518,10 @@ object AppContainer {
             }
         }
     }
+
+    val neteasePodcastRepo by lazy { NeteasePodcastRepository(NeteaseClientPodcastRequests(neteaseClient)) }
+
+    val podcastReadState by lazy { PodcastReadStateRepository.getInstance(application) }
 
     internal val neteaseFavoriteSync by lazy {
         moe.ouom.neriplayer.data.local.playlist.favorites.NeteaseFavoriteSync(settingsRepo, { neteaseClient }) {

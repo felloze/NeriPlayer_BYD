@@ -118,7 +118,8 @@ Release derlemesi ve imzalama ayrıntıları için [CONTRIBUTING_EN.md](../CONTR
   - Oturum açma ve ağ bağlantısı gerektirir.
   - Oynatma Bilibili veya yerel sese düştüğünde bu seçenek gizlenir.
 - **Kategoriye göre gezinme**: Yerel, favoriler, NetEase Cloud Music, YouTube Music ve Bilibili girişleri. YouTube Music tamamen devre dışı bırakılabilir ve Bilibili müzikleri yalnızca ana sayfadan gizlenebilir.
-- **Ana sayfa keşfi**: Yerel ana sayfa listeleri, günlük seçimleri ve radar çalma listelerini gösterir. Uluslararası ana sayfada hangi tür YouTube Music önerilerinin görüneceğini seçmek için **Ana sayfa ve kitaplık → Size özel öneriler** bölümünü açın ve parçaları, çalma listelerini, albümleri veya sanatçıları açıp kapatın. Her ana sayfa kendi düzenini korur.
+- **NetEase podcast'leri**: Kitaplıkta kendi sekmeleri vardır. **Abonelikler**, oturum açılan hesabın takip ettiklerini gösterir ve kaç yeni bölüm olduğunu belirtir. **Keşfet** bölümünde oturum açmadan kategorilere göz atabilir, podcast ve bölüm arayabilirsiniz. Bölümler diğer şarkılar gibi çalınır, indirilir ve çalma listelerine eklenir. Abone olmak veya abonelikten çıkmak NetEase hesabını da değiştirir. Hangi yenilikleri gördüğünüz yalnızca bu cihazda tutulur.
+- **Ana sayfa keşfi**: Yerel ana sayfa listeleri, günlük seçimleri, radar çalma listelerini ve NetEase podcast'lerini gösterir. İstemediğiniz bölümleri **Ana sayfa ve kitaplık** altında kapatabilirsiniz. Uluslararası ana sayfada hangi tür YouTube Music önerilerinin görüneceğini seçmek için **Ana sayfa ve kitaplık → Size özel öneriler** bölümünü açın ve parçaları, çalma listelerini, albümleri veya sanatçıları açıp kapatın. Her ana sayfa kendi düzenini korur.
 - **Arama**: NetEase Cloud Music, Bilibili ve YouTube Music'te sayfalama özellikli platform bazlı arama.
 - **Bağlantı tanıma**: NetEase Cloud Music, Bilibili ve YouTube Music içeriklerini çözümlemek için başlık veya kısa bağlantı içeren bir paylaşım metni yapıştırın.
 - **İçe aktarma ve toplu kapak görseli**: Paylaşım içe aktarma ve klasör tarama, ayrıca yerel şarkılar için tek dokunuşla toplu şarkı sözü ve kapak görseli eşleştirme ve gömme.
@@ -152,6 +153,9 @@ Release derlemesi ve imzalama ayrıntıları için [CONTRIBUTING_EN.md](../CONTR
 - **Akışkan arka plan**: Oynatıcı sayfasında sese tepki veren, kapak renkli bir `RuntimeShader` arka planı (Android 13+).
 - **Masaüstü ve araç**: Üç widget boyutu, başlatıcı kısayolları ve Bluetooth araç meta verileri.
 - **Büyük ekranlar**: Tablet yatay modunda tam bir şarkı sözü sütunu sabitlenir; telefon yatay modunda kapak ve şarkı sözleri arasında geçiş yapılır.
+- **TV ve TV kutuları**: Android TV, Google TV ve projektörlerde uygulama ayrı bir TV arayüzüne geçer; yön, OK ve geri tuşlarıyla her yere ulaşılır. Uygulama açıldığında oynat düğmesi seçilidir, tek basışla müzik başlar. Sol ve sağ tuşlar üstteki sayfaları değiştirir. Bir şarkının diğer işlemleri için OK tuşunu basılı tutun veya menü tuşuna basın.
+- **Android araç ekranları**: Araçlar için ayrı bir arayüz vardır. Oynatıcı hep görünür, düğmeler ve yazılar daha büyüktür; tek dokunuşla şarkı değişir, sözler veya liste açılır. Yön tuşları ve düğme de çalışır.
+- **Arayüzü değiştirme**: Uygulama telefon, TV veya araç arayüzünü kendisi seçer. Yanlış seçerse tema ve görünüm ayarlarındaki Arayüz seçeneğinden, TV ve araç arayüzünde ise ayarların Arayüz bölümünden değiştirebilirsiniz.
 
 ### 👥 Birlikte Dinle
 
@@ -407,6 +411,7 @@ Tam protokol, olay modeli ve dağıtım ayrıntıları için [np-submodule/NeriP
 ### Ses çıktısı
 
 - 32-bit yüksek çözünürlüklü çıktı; ses yüksekliği dengelemeyi, kanal dengesini, ses görselleştirmeyi ve uygulama içi oynatma hızını atlar. Bu özelliklere ihtiyacınız olduğunda kapatın.
+- Şarkı ilerliyor ama ses gelmiyorsa oynatma sayfasındaki Diğer seçenekler menüsünde "Ses gelmiyor mu?" öğesine dokunarak uyumlu oynatmaya geçin: AAC, MP3, Opus ve Vorbis kodunu telefonun çözücüsü yerine uygulama çözer, bu biraz daha fazla pil kullanabilir. Ayarlar → Çalma bölümünden de açıp kapatabilirsiniz.
 - Karaoke, arm64 işlemci ve yaklaşık 3 GB veya daha fazla bellek gerektirir. 44,1 / 48 / 88,2 / 96 / 176,4 / 192 kHz mono ve stereo sesi destekler, diğer biçimlerde özgün kayıt çalınır. Altyapıda bir miktar vokal kalabilir; sonuç şarkıdan şarkıya değişir.
 - LSE desteği olmayan eski ARM64 cihazlarda güncellemeden sonra karaoke veya otomatik kelime zamanlaması bölümünde İndir'e bir kez dokunarak ortak [uyumlu çalışma zamanını](https://github.com/cwuom/NeriPlayer/releases/download/vocal-separation-v4/nvs-runtime-executorch-1.5.1-arm64-v8a-baseline.zip) (yaklaşık 2,8 MB) indirin. Aynı sürümdeki yüklü modeller korunur. Çevrimdışı içe aktarırken bu ZIP dosyasını karaoke dosyalarıyla veya şarkı sözlerinin çevrimdışı paketiyle birlikte seçin.
 - Otomatik kelime zamanlaması 64 bit işlemci gerektirir. Yalnızca 15 dakikaya kadar olan şarkılar işlenir. Tamamen önbelleğe alınmamış çevrimiçi şarkılar en düşük kalitede bir kez daha yüklenir ve dinlendikten sonra silinir. Tarifeli ağlarda bu yapılmaz ve şarkının önce tamamen önbelleğe alınması gerekir; aynısı müzik sunucularındaki şarkılar ve birlikte dinleme odasından aktarılan sesler için de geçerlidir. Kantonca sözler Mandarin okunuşuyla eşleştirildiği için doğruluk daha düşüktür. Eşleşmeyen satırlar satır düzeyinde kalır.
@@ -415,7 +420,8 @@ Tam protokol, olay modeli ve dağıtım ayrıntıları için [np-submodule/NeriP
 ### Bluetooth araç
 
 - AVRCP'de şarkı sözü alanı bulunmadığından araç şarkı sözleri parça başlığı alanı üzerinden gönderilir. Yenileme hızı ve kapak görseli telefon işletim sistemine ve araç ünitesine bağlıdır.
-- Android Auto standart araç içi arayüzünü kullanır; bağımsız bir Android Automotive OS derlemesi sağlanmaz.
+- Android Auto standart araç içi arayüzünü kullanır.
+- Android Automotive OS için ayrı bir derleme yoktur; aynı paket kurulur ve kitaplığa aracın medya merkezinden de ulaşılır. Üçüncü taraf uygulamaların kurulup kurulamayacağını araç üreticisi belirler; şimdiye kadar yalnızca resmî öykünücüde denendi.
 
 ### Şarkı Sözleri
 

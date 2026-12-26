@@ -11,6 +11,8 @@ import moe.ouom.neriplayer.data.model.settings.lyrics.DEFAULT_LYRIC_LINE_SPACING
 import moe.ouom.neriplayer.data.model.settings.lyrics.LyricFontScales
 import moe.ouom.neriplayer.data.model.settings.playback.PlaybackPreferenceSnapshot
 import moe.ouom.neriplayer.data.settings.SettingsRepository
+import moe.ouom.neriplayer.data.settings.homeGreetingVisibleFlow
+import moe.ouom.neriplayer.data.settings.homeTitleBarVisibleFlow
 import moe.ouom.neriplayer.data.settings.appearance.ThemeDefaults
 import moe.ouom.neriplayer.data.model.settings.appearance.ThemePreferenceSnapshot
 import moe.ouom.neriplayer.data.model.settings.usb.UsbExclusivePreferences
@@ -112,6 +114,7 @@ internal data class AppHomeCardsSettingsState(
     val showHomeRadarCard: Boolean,
     val showHomeRecommendedCard: Boolean,
     val showHomeBilibiliCard: Boolean,
+    val showHomePodcastCard: Boolean = true,
     val showHomeGreeting: Boolean = true,
     val showHomeTitleBar: Boolean = true,
     val majorOrder: List<String> = moe.ouom.neriplayer.data.model.settings.home.HomeMajorSectionIds.DEFAULT_ORDER,
@@ -121,6 +124,8 @@ internal data class AppHomeCardsSettingsState(
     val radarHidden: Set<String> = emptySet(),
     val recommendedOrder: List<String> = moe.ouom.neriplayer.data.model.settings.home.HomeRecommendedSubSectionIds.DEFAULT_ORDER,
     val recommendedHidden: Set<String> = emptySet(),
+    val podcastOrder: List<String> = moe.ouom.neriplayer.data.model.settings.home.HomePodcastSubSectionIds.DEFAULT_ORDER,
+    val podcastHidden: Set<String> = emptySet(),
     val internationalLayout: InternationalHomeLayout = InternationalHomeLayout()
 )
 
@@ -345,10 +350,12 @@ private fun homeCardsSettingsFlow(repo: SettingsRepository): Flow<AppHomeCardsSe
     val majorFlows = combine(
         baseFlows,
         repo.homeMajorOrderFlow,
+        repo.homeCardPodcastFlow,
         headerVisibilityFlows
-    ) { base, majorOrder, headerVisibility ->
+    ) { base, majorOrder, podcast, headerVisibility ->
         base.copy(
             majorOrder = majorOrder,
+            podcast = podcast,
             showGreeting = headerVisibility.first,
             showTitleBar = headerVisibility.second
         )
@@ -365,18 +372,23 @@ private fun homeCardsSettingsFlow(repo: SettingsRepository): Flow<AppHomeCardsSe
         repo.homeRecommendedOrderFlow,
         repo.homeRecommendedHiddenFlow
     ) { order, hidden -> order to hidden }
+    val podcastFlows = combine(
+        repo.homePodcastOrderFlow,
+        repo.homePodcastHiddenFlow
+    ) { order, hidden -> order to hidden }
     return combine(
         majorFlows,
         trendingFlows,
         radarFlows,
-        recommendedFlows,
+        combine(recommendedFlows, podcastFlows, ::Pair),
         repo.internationalHomeLayoutFlow
-    ) { major, trending, radar, recommended, internationalLayout ->
+    ) { major, trending, radar, (recommended, podcast), internationalLayout ->
         AppHomeCardsSettingsState(
             showHomeContinueCard = major.continueEnabled,
             showHomeTrendingCard = major.trending,
             showHomeRadarCard = major.radar,
             showHomeRecommendedCard = major.recommended,
+            showHomePodcastCard = major.podcast,
             showHomeBilibiliCard = major.bilibili,
             showHomeGreeting = major.showGreeting,
             showHomeTitleBar = major.showTitleBar,
@@ -387,6 +399,8 @@ private fun homeCardsSettingsFlow(repo: SettingsRepository): Flow<AppHomeCardsSe
             radarHidden = radar.second,
             recommendedOrder = recommended.first,
             recommendedHidden = recommended.second,
+            podcastOrder = podcast.first,
+            podcastHidden = podcast.second,
             internationalLayout = internationalLayout
         )
     }
@@ -399,6 +413,7 @@ private data class HomeMajorVisibility(
     val recommended: Boolean,
     val bilibili: Boolean,
     val majorOrder: List<String>,
+    val podcast: Boolean = true,
     val showGreeting: Boolean = true,
     val showTitleBar: Boolean = true
 )
@@ -548,6 +563,7 @@ internal fun initialAppSettingsRouteState(
             showHomeTrendingCard = true,
             showHomeRadarCard = true,
             showHomeRecommendedCard = true,
+            showHomePodcastCard = true,
             showHomeBilibiliCard = true,
             showHomeGreeting = true,
             showHomeTitleBar = true

@@ -1,9 +1,9 @@
 {
   "app/src/main/java/moe/ouom/neriplayer/activity/auth/BiliQrLoginActivity.kt": {
-    "BiliQrLoginActivity.buildLayout()": 154
+    "BiliQrLoginActivity.buildLayout()": 158
   },
   "app/src/main/java/moe/ouom/neriplayer/activity/auth/NeteaseQrLoginActivity.kt": {
-    "NeteaseQrLoginActivity.buildLayout()": 155
+    "NeteaseQrLoginActivity.buildLayout()": 159
   },
   "app/src/main/java/moe/ouom/neriplayer/core/startup/LegacyJsonCleanupScheduler.kt": {
     "LegacyJsonCleanupScheduler.schedule(Context,String)": 148
@@ -101,13 +101,13 @@
     "LocalPlaylistHistorySheet(Long?,()->Unit)": 273
   },
   "app/src/main/java/moe/ouom/neriplayer/ui/screen/safemode/SafeModeScreen.kt": {
-    "SafeModeScreen(()->Unit)": 214
+    "SafeModeScreen(()->Unit)": 217
   },
   "app/src/main/java/moe/ouom/neriplayer/ui/screen/server/MusicServerScreen.kt": {
     "MusicServerScreen((ServerAlbum)->Unit,Modifier,(ServerArtist)->Unit,MusicServerViewModel,Dp?,Boolean,(LazyListState)->Unit,Boolean)": 255
   },
   "app/src/main/java/moe/ouom/neriplayer/ui/screen/tab/explore/ExploreScreen.kt": {
-    "ExploreScreen(LazyGridState,TopAppBarState,String,(String)->Unit,LazyListState,String?,(String?)->Unit,Boolean,(PlaylistSummary)->Unit,(BiliPlaylist)->Unit,(BiliUploaderSummary)->Unit,(YouTubeMusicPlaylist)->Unit,(YouTubeMusicCreatorSummary)->Unit,()->Unit,(NeteaseArtistSummary)->Unit,(List<SongItem>,Int)->Unit,(SongItem)->Unit,(SongItem)->Unit,(SongItem)->Unit,(VideoBasicInfo,Int,String)->Unit,(ServerAlbum)->Unit,(ServerArtist)->Unit,LazyListState,String?,(String?)->Unit,MainTabReselectRequests?)": 926
+    "ExploreScreen(LazyGridState,TopAppBarState,String,(String)->Unit,LazyListState,String?,(String?)->Unit,Boolean,(PlaylistSummary)->Unit,(BiliPlaylist)->Unit,(BiliUploaderSummary)->Unit,(YouTubeMusicPlaylist)->Unit,(YouTubeMusicCreatorSummary)->Unit,()->Unit,(NeteaseArtistSummary)->Unit,(List<SongItem>,Int)->Unit,(SongItem)->Unit,(SongItem)->Unit,(SongItem)->Unit,(VideoBasicInfo,Int,String)->Unit,(ServerAlbum)->Unit,(ServerArtist)->Unit,LazyListState,String?,(String?)->Unit,MainTabReselectRequests?)": 934
   },
   "app/src/main/java/moe/ouom/neriplayer/ui/screen/tab/home/HomeScreen.kt": {
     "HomeScreen(Boolean,Boolean,Boolean,Boolean,Boolean,List<UsageEntry>,Boolean,Boolean,LazyListState,(PlaylistSummary)->Unit,(YouTubeMusicPlaylist)->Unit,(YouTubeMusicCreatorSummary)->Unit,LazyGridState,LazyListState,TopAppBarState,(Map<String,Int>)->Unit,(UsageEntry)->Unit,(List<SongItem>,Int)->Unit,(BiliMusicRankType)->Unit,()->Unit,(List<BiliVideoItem>,Int)->Unit,(List<BiliVideoItem>,Int)->Unit,(NeteaseHomeSongSource)->Unit,(NeteaseHomePlaylistSource)->Unit,()->Unit,()->Unit,()->Unit)": 358
