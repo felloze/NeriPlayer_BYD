@@ -32,6 +32,7 @@
 - 软件更新检查指向本仓库 Releases。
 - 仅保留 Android 构建（不包含上游的 iOS 工程与发布流程）；Release 仅提供 `arm64-v8a` 与 `armeabi-v7a` 两个 APK。
 - 提供独立的 Nightly 发布通道：需手动触发（原定时任务已停用），只保留最新一个 Nightly，同时继续提供 Release 通道。
+- 普通 Android CI 只运行检查与测试，不构建/发布 CI 版 APK，也不上传 Telegram。
 - 上游同步改为手动触发（`Sync upstream` 工作流），将上游 `master` 合并到 `sync/upstream` 分支。
 
 ## 下载与安装
