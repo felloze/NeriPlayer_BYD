@@ -2,6 +2,7 @@ package moe.ouom.neriplayer.ui.navigation
 
 import android.content.res.Configuration
 import androidx.compose.material3.LocalTextStyle
+import moe.ouom.neriplayer.ui.component.common.MorphIcon
 import moe.ouom.neriplayer.ui.component.navigation.cleanSelectedTabIcon
 import moe.ouom.neriplayer.ui.theme.LocalHasCustomBackground
 import moe.ouom.neriplayer.ui.theme.NeriDesign
@@ -25,7 +26,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationRail
 import androidx.compose.material3.NavigationRailItem
@@ -227,7 +227,7 @@ internal fun AppNavigationRail(
                                 if (custom != null) {
                                     ModIconImage(custom, label, selected = selected, size = iconSize)
                                 } else {
-                                    Icon(railIcon, contentDescription = label, modifier = Modifier.size(iconSize))
+                                    MorphIcon(railIcon, iconSize, label)
                                 }
                             },
                             modifier = Modifier.testTag("appNavigationItem_${destination.route}"),

@@ -31,6 +31,7 @@ import moe.ouom.neriplayer.ui.screen.host.HomeHostRuntimeState
 import moe.ouom.neriplayer.ui.screen.host.HomeHostScreen
 import moe.ouom.neriplayer.ui.screen.host.LibraryHostScreen
 import moe.ouom.neriplayer.ui.screen.playlist.importer.LocalOpenPlaylistImport
+import moe.ouom.neriplayer.ui.screen.tab.library.lyrics.LocalPlayLyricHits
 import moe.ouom.neriplayer.ui.screen.tab.settings.page.SettingsPage
 import moe.ouom.neriplayer.ui.settings.route.AppSettingsHostEnvironment
 import moe.ouom.neriplayer.ui.settings.route.AppSettingsRoute
@@ -83,7 +84,7 @@ internal fun AppMainTabRoute(
             showBilibiliCard = prefs.showHomeBilibiliCard,
             homeUsageEntries = home.usageSnapshot.entries,
             homeUsageLoaded = home.usageSnapshot.isLoaded,
-            offlineMode = offlineMode,
+            offlineMode = home.homeOffline(offlineMode),
             runtimeState = homeHostRuntimeState,
             reselectRequests = mainTabReselectDispatcher.requestsFor(Destinations.Home.route),
             onSongClick = playback::playSongsAndOpenNowPlaying,
@@ -109,7 +110,7 @@ internal fun AppMainTabRoute(
             onOpenYouTubePlaylist = detail::navigateToYouTubeMusicPlaylist,
             onOpenYouTubeCreator = detail::navigateToYouTubeMusicCreator,
             onBiliUploaderClick = detail::navigateToBiliUploader,
-            offlineMode = offlineMode,
+            offlineMode = home.exploreOffline(offlineMode),
             onSongClick = playback::playSongsAndOpenNowPlaying,
             onSongClickWithSourceRoute = playback::playSongsAndOpenNowPlaying,
             neteasePlaylistSourceRoute = ::neteasePlaylistSourceRoute,
@@ -127,7 +128,8 @@ internal fun AppMainTabRoute(
     }
     val libraryContent: @Composable () -> Unit = {
         CompositionLocalProvider(
-            LocalOpenPlaylistImport provides { navController.navigate(Destinations.PlaylistImport.route) }
+            LocalOpenPlaylistImport provides { navController.navigate(Destinations.PlaylistImport.route) },
+            LocalPlayLyricHits provides playback::playSongsAndOpenNowPlaying
         ) {
             LibraryHostScreen(
                 onSongClick = playback::playSongsAndOpenNowPlaying,
