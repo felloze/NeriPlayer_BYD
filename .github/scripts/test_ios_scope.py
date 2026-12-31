@@ -182,6 +182,9 @@ class RealListsTest(unittest.TestCase):
         own = {"ios_core.yml": helpers, "ios_ipa.yml": helpers | {
             ".github/scripts/ios_ipa.py", ".github/scripts/release_artifacts.py", ".github/actions/ios-ipa/action.yml"}}
         for name, extra in own.items():
+            # BYD fork 删除了 iOS 发布工作流，只核对仍然存在的工作流
+            if not (ROOT / ".github/workflows" / name).is_file():
+                continue
             for event in ("push", "pull_request"):
                 missed = [path for path in [*used, *extra, f".github/workflows/{name}"] if not self.starts(name, event, path)]
                 self.assertEqual([], missed[:5], (name, event))

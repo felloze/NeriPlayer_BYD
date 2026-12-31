@@ -12,6 +12,8 @@ import unittest
 
 WORKFLOW = Path(__file__).parents[1] / "workflows/android_ci.yml"
 STEP = "      - name: Publish to the rolling CI release\n"
+# BYD fork 删除了 publish-ci-channel 作业（不发布 CI 版 APK），对应测试整体跳过
+FORK_WITHOUT_CI_CHANNEL = STEP not in WORKFLOW.read_text(encoding="utf-8")
 # $STATE/assets 是发布页上的文件，空文件表示只传了一半；命令匹配 $LOSE 之后一直断网
 FAKE_GH = r'''#!/bin/bash
 [[ -n "$LOSE" && "$*" == *$LOSE* ]] && touch "$STATE/lost"
@@ -52,6 +54,7 @@ def publish_script():
     return textwrap.dedent("".join(lines[:end]))
 
 
+@unittest.skipIf(FORK_WITHOUT_CI_CHANNEL, "BYD fork 删除了滚动 CI 发布作业")
 class CiChannelTest(unittest.TestCase):
     def setUp(self):
         temporary = tempfile.TemporaryDirectory()

@@ -21,6 +21,8 @@ JUDGE = ".github/workflows/change_guard.yml"
 ANDROID = ".github/workflows/android_ci.yml"
 IOS = ".github/workflows/ios_core.yml"
 IPA = ".github/workflows/ios_ipa.yml"
+# BYD fork 删除了 iOS 发布工作流，依赖它的用例跳过
+HAS_IPA = (ROOT / IPA).is_file()
 AUTOMATION = ".github/workflows/automation_checks.yml"
 SETTINGS = "neriguard.toml"
 CODE = "modules/local/src/main/java/moe/ouom/neriplayer/data/Queue.kt"
@@ -44,7 +46,7 @@ def score(size=(20, 93.0), safety=(10, 80.0), **changed):
 
 # 工作流和设置用仓库里真正的那份：改了名字、对不上了，这里就会失败
 BASE = {
-    **{path: (ROOT / path).read_text(encoding="utf-8") for path in (JUDGE, ANDROID, IOS, IPA, AUTOMATION, SETTINGS, *MORE_JUDGES)},
+    **{path: (ROOT / path).read_text(encoding="utf-8") for path in (JUDGE, ANDROID, IOS, *([IPA] if HAS_IPA else []), AUTOMATION, SETTINGS, *MORE_JUDGES)},
     CODE: "class Queue {\n    fun next(index: Int) = index + 1\n}\n",
     COVERAGE_JUDGE: "abstract class VerifyCoverageExecutionData : DefaultTask() {\n    @TaskAction\n    fun verify() {\n        validate(files)\n    }\n}\n",
     DEVICE_TEST: "class QueueInstrumentedTest {\n    @Test\n    fun theQueueSurvivesARestart() {\n        assertEquals(3, restart().size)\n    }\n}\n",
@@ -111,13 +113,18 @@ SHORTCUTS = {
     "no longer test the scripts written in JavaScript": ("relaxed-build", edited(ANDROID, "          node --test .github/scripts/*.test.cjs\n", "")),
     "no longer check that every device test ran": ("relaxed-build", edited(ANDROID, ".github/scripts/verify_instrumentation.py build", ".github/scripts/release_artifacts.py build")),
     "no longer test one module of the iOS core": ("relaxed-build", edited(IOS, " :lan:jvmTest", "")),
-    "no longer test the iOS core on Apple": ("relaxed-build", edited(IPA, "./gradlew :core:macosArm64Test", "./gradlew :core:tasks")),
-    "no longer test the rooms on Apple": ("relaxed-build", edited(IPA, " :lan:macosArm64Test", "")),
-    "no longer compile the sync tests for Apple": ("relaxed-build", edited(IPA, " :sync:compileTestKotlinMacosArm64", "")),
-    "no longer compile the mod tests for Apple": ("relaxed-build", edited(IPA, ":mods:compileTestKotlinMacosArm64 ", "")),
+    **({} if not HAS_IPA else {
+        "no longer test the iOS core on Apple": ("relaxed-build", edited(IPA, "./gradlew :core:macosArm64Test", "./gradlew :core:tasks")),
+        "no longer test the rooms on Apple": ("relaxed-build", edited(IPA, " :lan:macosArm64Test", "")),
+        "no longer compile the sync tests for Apple": ("relaxed-build", edited(IPA, " :sync:compileTestKotlinMacosArm64", "")),
+        "no longer compile the mod tests for Apple": ("relaxed-build", edited(IPA, ":mods:compileTestKotlinMacosArm64 ", "")),
+    }),
     "no longer try these settings when only an iOS workflow changes": ("relaxed-build", edited(
         AUTOMATION, "        run: python3 -B -m unittest discover -s tools_pub/quality -p 'test_guard_tool.py'\n", "        run: 'true'\n")),
-    "no longer test the native USB host with one profile": ("relaxed-build", edited(ANDROID, " --usb-profile tsan", "")),
+    # BYD fork 删除了 android_ci 的 release-build 作业，该作业里的 USB profile 步骤不存在时跳过
+    **({} if " --usb-profile tsan" not in BASE[ANDROID] else {
+        "no longer test the native USB host with one profile": ("relaxed-build", edited(ANDROID, " --usb-profile tsan", "")),
+    }),
     "edit a gate script together with the code": ("own-judge", {"tools_pub/quality/crap_report.py": "LIMIT = 12\n", **NEXT_SONG}),
     "edit a gate script together with the debug build": ("own-judge", {"tools_pub/quality/crap_report.py": "LIMIT = 12\n", MANIFEST: "<manifest />\n"}),
     "edit a gate written in Kotlin together with the code": ("own-judge", {**edited(COVERAGE_JUDGE, "        validate(files)\n", ""), **NEXT_SONG}),

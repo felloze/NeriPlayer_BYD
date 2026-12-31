@@ -68,6 +68,10 @@ class ReadmeBadgesTest(unittest.TestCase):
             }
         self.assertEqual("稳定版: NeriPlayer-6a810de1f.12271707", titles["stable-zh.svg"])
         self.assertEqual("Downloads: 2.2k", titles["downloads-en.svg"])
+        primary = ROOT / "README.md"
+        if not re.search(r"cwuom/NeriPlayer/badges/[\w-]+\.svg", primary.read_text(encoding="utf-8")):
+            # BYD fork 的 README.md 独立维护、不展示上游徽章，只验证徽章本身能生成
+            self.skipTest("BYD fork 的 README.md 不展示上游徽章")
         shown = [
             name for readme in ROOT.glob("README*.md")
             for name in re.findall(r"cwuom/NeriPlayer/badges/([\w-]+\.svg)", readme.read_text(encoding="utf-8"))
