@@ -37,6 +37,7 @@ import androidx.compose.material.icons.outlined.Radio
 import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import moe.ouom.neriplayer.core.player.heartbeat.playAllStartIndex
 import moe.ouom.neriplayer.ui.component.control.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -92,6 +93,7 @@ import moe.ouom.neriplayer.ui.haptic.HapticIconButton
 import moe.ouom.neriplayer.ui.haptic.HapticTextButton
 import moe.ouom.neriplayer.ui.haptic.performHapticFeedback
 import moe.ouom.neriplayer.ui.navigation.LocalMiniPlayerHeight
+import moe.ouom.neriplayer.ui.navigation.miniplayer.MiniPlayerRevealOnPageChange
 import moe.ouom.neriplayer.ui.screen.mod.place.modClickable
 import moe.ouom.neriplayer.ui.screen.mod.place.modSubject
 import moe.ouom.neriplayer.ui.screen.playlist.FavoriteSongLookup
@@ -245,6 +247,7 @@ internal fun ServerExploreContent(
     val currentScrollContextKey = serverExploreScrollContextKey(query, state)
     var localScrollContextKey by remember { mutableStateOf(scrollContextKey) }
     val activeScrollContextKey = scrollContextKey ?: localScrollContextKey
+    MiniPlayerRevealOnPageChange { currentScrollContextKey }
     LaunchedEffect(currentScrollContextKey, activeScrollContextKey) {
         if (shouldResetServerExploreScroll(activeScrollContextKey, currentScrollContextKey)) {
             listState.scrollToItem(0)
@@ -342,7 +345,7 @@ private fun LazyListScope.serverExploreSection(
                 loading = section.loading,
                 offlineMode = scene.offlineMode,
                 shuffleTestTag = "serverRandomShuffle:$id",
-                onPlayAll = { scene.onPlaySongs(songs, 0) },
+                onPlayAll = { scene.onPlaySongs(songs, playAllStartIndex(songs, shuffled = false)) },
                 onShuffle = { scene.vm.refresh(id) }
             )
         }

@@ -12,21 +12,21 @@
     "PcmSampleConverter.convertToTargetLePcm(ByteBuffer,Int,Int)": 163
   },
   "modules/playback/runtime/src/main/java/moe/ouom/neriplayer/core/player/metadata/PlayerLyricsProvider.kt": {
-    "PlayerLyricsProvider.getLyrics(SongItem,Application,NeteaseClient,LruCache<Long,NeteaseLyricsCacheEntry>,YouTubeMusicClient,LrcLibLyricsRepository,EditableLyricsMatcher,AmllLyricsRepository,Boolean,Boolean,LyricSourcePreference,LruCache<String,YouTubeMusicLyricsCacheEntry>,String,BiliClient,BiliSubtitleLyricsOptions)": 174,
+    "PlayerLyricsProvider.getLyrics(SongItem,Application,NeteaseClient,LruCache<Long,NeteaseLyricsCacheEntry>,YouTubeMusicClient,LrcLibLyricsRepository,EditableLyricsMatcher,AmllLyricsRepository,Boolean,Boolean,LyricSourcePreference,LruCache<String,YouTubeMusicLyricsCacheEntry>,String,BiliClient,BiliSubtitleLyricsOptions)": 168,
     "PlayerLyricsProvider.getTranslatedLyrics(SongItem,Application,NeteaseClient,LruCache<Long,NeteaseLyricsCacheEntry>,EditableLyricsMatcher,Boolean,LyricSourcePreference,LruCache<String,YouTubeMusicLyricsCacheEntry>,String,BiliClient,BiliSubtitleLyricsOptions)": 161,
     "PlayerLyricsProvider.getYouTubeMusicLyrics(SongItem,YouTubeMusicClient,LrcLibLyricsRepository,EditableLyricsMatcher,Boolean,LruCache<String,YouTubeMusicLyricsCacheEntry>,String?)": 181
   },
   "modules/playback/runtime/src/main/java/moe/ouom/neriplayer/core/player/service/AudioPlayerService.kt": {
-    "AudioPlayerService.finishPlayerRuntimeSetup()": 321,
+    "AudioPlayerService.finishPlayerRuntimeSetup()": 319,
     "AudioPlayerService.onStartCommand(Intent?,Int,Int)": 206
   },
   "modules/playback/runtime/src/main/java/moe/ouom/neriplayer/core/player/service/lyrics/XiaomiSuperIslandLyricBridge.kt": {
     "XiaomiSuperIslandLyricBridge.buildNotification(SongItem,String,String,Int,Int,XiaomiSuperIslandArtwork?,XiaomiSuperIslandSettings)": 171
   },
   "modules/playback/runtime/src/main/java/moe/ouom/neriplayer/core/player/usb/sink/UsbExclusiveAudioSink.kt": {
-    "UsbExclusiveAudioSink.handleBuffer(ByteBuffer,Long,Int)": 200
+    "UsbExclusiveAudioSink.handleBuffer(ByteBuffer,Long,Int)": 195
   },
   "modules/playback/runtime/src/main/java/moe/ouom/neriplayer/core/player/usb/transport/UsbExclusiveRuntimeReport.kt": {
-    "String.usbRuntimeMetrics()": 444
+    "String.usbRuntimeMetrics()": 443
   }
 }

@@ -38,6 +38,9 @@ internal class LanAudio(
     private var ticket = 0L
     private var sound: LanSound? = null
     private var isReady = false
+
+    /** 装好过，通话中没能停到该停的位置 */
+    private var isHeldBack = false
     private var armedMs: Long? = null
     private var anchor: Anchor? = null
     private var nudging: Job? = null
@@ -48,6 +51,12 @@ internal class LanAudio(
     private var isMuted = false
 
     val mediaId: String? get() = sound?.mediaId?.takeIf { isReady }
+
+    /** 手上装过的是哪一首，通话中没停好的也算，之后不用再取一遍 */
+    val heldMediaId: String? get() = sound?.mediaId?.takeIf { isReady || isHeldBack }
+
+    /** 通话中没停好的那份是成员自己找来的 */
+    val isOwnCopyHeldBack: Boolean get() = isHeldBack && sound?.file != null
     val durationMs: Long get() = output.durationMs()
     val bufferedMs: Long get() = output.bufferedMs()
     val isPlaying: Boolean get() = anchor?.let { now() >= it.startsAtMs } == true && output.isPlaying()
@@ -64,32 +73,39 @@ internal class LanAudio(
     /** 返回空表示能放了，否则是房间认得的原因 */
     suspend fun prepare(next: LanSound, positionMs: Long): String? {
         val mine = halt()
+        val held = sound?.takeIf { heldMediaId == next.mediaId }
         val result = withTimeoutOrNull(PREPARE_MS) {
-            if (isReady && sound?.mediaId == next.mediaId) return@withTimeoutOrNull if (cue(clamp(positionMs))) READY else "LOCAL_TRANSFER"
+            if (isReady && held != null) return@withTimeoutOrNull cue(clamp(positionMs))
             isReady = false
-            sound = next
-            load(next, positionMs).ifEmpty { READY }
+            if (held == null) isHeldBack = false
+            // 自己找来的那份接着用，不换成 next：那是这台放不了的格式。播放器会看手上的还能不能用，不能用了就重新打开
+            val wanted = held?.takeIf { it.file != null } ?: next
+            sound = wanted
+            load(wanted, positionMs)
         } ?: "LOAD_TIMEOUT"
         if (mine != ticket) return "SOURCE_CHANGED"
         isReady = result == READY
+        isHeldBack = held != null && result == "AUDIO_SUSPENDED"
         if (!isReady) return result
         // 上次停在结尾之后的位置时，知道了时长才能挪回来
         val fits = clamp(positionMs)
-        return if (fits == positionMs || cue(fits)) null else "LOCAL_TRANSFER"
+        return if (fits == positionMs) null else cue(fits).takeIf { it != READY }
     }
 
-    private suspend fun load(next: LanSound, positionMs: Long): String =
-        suspendCancellableCoroutine { waiting -> output.load(next, positionMs) { problem -> if (waiting.isActive) waiting.resume(problem.orEmpty()) } }
+    private suspend fun load(next: LanSound, positionMs: Long): String = answer { output.load(next, positionMs, it) }
 
-    private suspend fun cue(positionMs: Long): Boolean =
-        suspendCancellableCoroutine { waiting -> output.cue(positionMs) { isDone -> if (waiting.isActive) waiting.resume(isDone) } }
+    private suspend fun cue(positionMs: Long): String = answer { output.cue(positionMs, it) }
+
+    /** 播放器说好了时是 [READY]，否则是它给的原因 */
+    private suspend fun answer(ask: ((String?) -> Unit) -> Unit): String =
+        suspendCancellableCoroutine { waiting -> ask { problem -> if (waiting.isActive) waiting.resume(problem ?: READY) } }
 
     /** 停在 [positionSeconds] 预备好，只等发令 */
     suspend fun arm(positionSeconds: Double): Boolean {
         if (!isReady || !positionSeconds.isFinite()) return false
         val mine = halt()
         val positionMs = clamp((positionSeconds * 1000).toLong())
-        val isDone = withTimeoutOrNull(PREPARE_MS) { cue(positionMs) } == true && mine == ticket
+        val isDone = withTimeoutOrNull(PREPARE_MS) { cue(positionMs) } == READY && mine == ticket
         armedMs = positionMs.takeIf { isDone }
         return isDone
     }
@@ -98,12 +114,12 @@ internal class LanAudio(
 
     // region 出声
 
-    /** 大家都预备好了，到 [deadlineMs]（房间时钟）一起响；真的响了才返回 true */
+    /** 大家都预备好了，到 [deadlineMs]（房间时钟）一起响；真的响了才返回 true。时刻已经过了就不出声，由房间重新安排 */
     suspend fun commit(positionSeconds: Double, deadlineMs: Double, offsetMs: Double, nudgeMs: Int): Boolean {
         val armed = armedMs ?: return false
         armedMs = null
         if (!isReady || !positionSeconds.isFinite() || abs(clamp((positionSeconds * 1000).toLong()) - armed) > 1) return false
-        val plan = plan(positionSeconds, deadlineMs, offsetMs, nudgeMs) ?: return missedTail()
+        val plan = StartTiming.agreed(now(), deadlineMs, offsetMs, nudgeMs, positionSeconds, durationMs.takeIf { it > 0 }) ?: return false
         return begin(ticket, plan, positionSeconds, deadlineMs, offsetMs, nudgeMs)
     }
 
@@ -115,7 +131,7 @@ internal class LanAudio(
         while (mine == ticket && now() < limit) {
             val plan = plan(positionSeconds, deadlineMs, offsetMs, nudgeMs) ?: return missedTail()
             // 定位要花时间，赶不上这个时刻就往后挪一点再来
-            if (withTimeoutOrNull(limit - now()) { cue(plan.positionMs) } != true || mine != ticket) return false
+            if (withTimeoutOrNull(limit - now()) { cue(plan.positionMs) } != READY || mine != ticket) return false
             if (now() <= plan.atMs) return begin(mine, plan, positionSeconds, deadlineMs, offsetMs, nudgeMs)
         }
         return false
@@ -295,7 +311,9 @@ internal class LanAudio(
         const val SETTLE_MS = 1_000L
         const val CLOCK_WEIGHT = 0.25
         const val DRIFT_SAMPLES = 5
-        const val DRIFT_MS = 12.0
+
+        /** 两台设备各差这么多，加起来也听不出回声 */
+        const val DRIFT_MS = 5.0
         const val JUMP_MS = 120.0
         const val JUMP_LEAD_MS = 200L
         const val CATCH_UP = 0.01f

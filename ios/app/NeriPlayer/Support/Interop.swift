@@ -16,6 +16,11 @@ extension LyricLine: @retroactive @unchecked Sendable {}
 extension LyricWord: @retroactive @unchecked Sendable {}
 extension LyricMatch: @retroactive @unchecked Sendable {}
 extension LyricTexts: @retroactive @unchecked Sendable {}
+extension LyricTexts {
+    nonisolated convenience init(lyric: String, translation: String = "", romanization: String = "") {
+        self.init(lyric: lyric, translation: translation, romanization: romanization, source: nil)
+    }
+}
 extension ResolvedStream: @retroactive @unchecked Sendable {}
 extension LocalPlaylist: @retroactive @unchecked Sendable {}
 extension PlayedSong: @retroactive @unchecked Sendable {}
@@ -94,7 +99,12 @@ extension LanState: @retroactive @unchecked Sendable {}
 extension LanPerson: @retroactive @unchecked Sendable {}
 extension LanRules: @retroactive @unchecked Sendable {}
 extension LanNearbyRoom: @retroactive @unchecked Sendable {}
+extension SongGuess: @retroactive @unchecked Sendable {}
+extension HearingState: @retroactive @unchecked Sendable {}
+// 一次录音只有一条线程往里交
+extension RecognitionSink: @retroactive @unchecked Sendable {}
 // 对外只有挂起函数和线程安全的状态流
+extension SongRecognition: @retroactive @unchecked Sendable {}
 extension ListenTogether: @retroactive @unchecked Sendable {}
 extension LanTogether: @retroactive @unchecked Sendable {}
 extension MusicCore: @retroactive @unchecked Sendable {}
@@ -191,11 +201,11 @@ extension Platform {
 }
 
 extension AccountsState {
-    /// 登录了这首歌所在的平台才能点赞和发言
+    /// 登录了这首歌所在的平台才能点赞和发言，过期的要重新登录
     func canComment(on song: Song) -> Bool {
         switch song.platform {
-        case .netease: netease != nil
-        case .bilibili: bilibili != nil
+        case .netease: netease?.isExpired == false
+        case .bilibili: bilibili?.isExpired == false
         default: false
         }
     }
@@ -204,9 +214,9 @@ extension AccountsState {
 extension AudioQuality {
     static func options(for platform: Platform) -> [AudioQuality] { companion.options(platform: platform) }
 
-    /// 同一档在各平台叫法不一样，和安卓用同样的名字
+    /// 同一档在各平台叫法不一样，和安卓用同样的名字。杜比选不了，但一起听的房主放的、以前下载的可能就是它
     func title(on platform: Platform) -> LocalizedStringResource {
-        switch (fit(platform: platform), platform) {
+        switch (self == .dolby && platform == .bilibili ? self : fit(platform: platform), platform) {
         case (.low, .youtube): "标准"
         case (.low, _): "低"
         case (.standard, .netease): "标准"
@@ -228,7 +238,6 @@ extension AudioQuality {
     func warning(on platform: Platform) -> LocalizedStringResource? {
         switch platform {
         case .netease where fit(platform: platform).ordinal >= AudioQuality.lossless.ordinal: "无损和更高的音质要网易云会员，没有会员时可能放不出来。"
-        case .bilibili where self == .dolby: "只有少数视频有杜比全景声，没有的会自动用别的音质。"
         default: nil
         }
     }
@@ -255,6 +264,7 @@ extension ErrorKind {
         case .loginRequired: "需要先登录，或登录已失效"
         case .purchaseRequired: "需要会员或单独购买才能播放完整版"
         case .unavailable: "暂时没有版权，或内容已下架"
+        case .disliked: "这次取到的歌都在不喜欢名单里，换个模式试试"
         case .rateLimited: "请求太频繁，请稍后再试"
         case .badCredentials: "服务器地址、用户名或密码不正确"
         case .badResponse: "服务返回了无法识别的内容"
@@ -290,6 +300,7 @@ extension ErrorKind {
         case .insecure: "lock.open"
         case .purchaseRequired: "lock"
         case .unavailable: "music.note.slash"
+        case .disliked: "hand.thumbsdown"
         default: "exclamationmark.triangle"
         }
     }

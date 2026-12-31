@@ -5,6 +5,7 @@ package moe.ouom.neriplayer.core.player.playback.start
 import moe.ouom.neriplayer.common.logging.NPLogger
 import moe.ouom.neriplayer.core.player.LocalPlaylistPlaybackSource
 import moe.ouom.neriplayer.core.player.debug.debugStackHint
+import moe.ouom.neriplayer.core.player.heartbeat.PlaybackDislikes
 import moe.ouom.neriplayer.core.player.heartbeat.PlaybackHeartbeat
 import moe.ouom.neriplayer.core.player.host.withSavedInfo
 import moe.ouom.neriplayer.core.player.lan.LanPlaybackBinding
@@ -50,8 +51,9 @@ internal class PlaybackStartCommands(
     /**
      * 返回有没有真的放起来，放起来了就一定发过 PLAY_PLAYLIST。房间不让换歌、交给了别的设备、要先确认音量时都没有
      *
-     * [onStarting] 在换队列之前调用。要先确认音量时，等用户确认了才调用，没有确认就不调用
+     * [onStarting] 在换队列之前调用，[onStarted] 在新队列已经换上、放起来以后调用。要先确认音量时，两个都等用户确认了才调用
      * [continueFromMs] 表示接着听一份已有的队列：从这个位置开始，并保留给出的顺序
+     * [keepOrder] 只保留给出的顺序，开着随机播放也不打乱，从哪里开始照常
      */
     fun playPlaylistImpl(
         songs: List<SongItem>,
@@ -60,8 +62,12 @@ internal class PlaybackStartCommands(
         bypassLoudVolumeWarning: Boolean = false,
         localPlaylistId: Long? = null,
         continueFromMs: Long? = null,
-        onStarting: () -> Unit = {}
+        keepOrder: Boolean = continueFromMs != null,
+        onStarting: () -> Unit = {},
+        onStarted: () -> Unit = {},
+        opening: PlaybackDislikes.Opening? = PlaybackDislikes.installed?.takeOpening()
     ): Boolean {
+        eventChannels.noteControl(commandSource)
         lifecycle.ensureInitialized()
         if (!playerReadyForCommand()) return false
         if (songs.isEmpty()) {
@@ -86,7 +92,10 @@ internal class PlaybackStartCommands(
                         bypassLoudVolumeWarning = true,
                         localPlaylistId = localPlaylistId,
                         continueFromMs = continueFromMs,
-                        onStarting = onStarting
+                        keepOrder = keepOrder,
+                        onStarting = onStarting,
+                        onStarted = onStarted,
+                        opening = opening
                     )
                 }
             )
@@ -105,8 +114,9 @@ internal class PlaybackStartCommands(
         })
         // 必须在换队列之前：要拿旧队列判断是不是换了歌单，换了就退出心动模式
         heartbeat.onQueueReplacing(songs, commandSource)
+        PlaybackDislikes.installed?.onStarting(targetSong, opening)
         queueNavigation.publishShuffledCurrentSong(
-            queueSessionBindings.startPlaylist(songs, startIndex, commandSource, keepOrder = continueFromMs != null)
+            queueSessionBindings.startPlaylist(songs, startIndex, commandSource, keepOrder = keepOrder)
         )
 
         songPlaybackStart.playAtIndex(
@@ -123,6 +133,7 @@ internal class PlaybackStartCommands(
             positionMs = playbackPositionFlow.value
         )
         statePersistence.scheduleStatePersist()
+        onStarted()
         return true
     }
 

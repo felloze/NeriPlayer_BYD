@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.TrendingDown
 import androidx.compose.material.icons.automirrored.rounded.VolumeDown
+import androidx.compose.material.icons.rounded.Album
 import androidx.compose.material.icons.rounded.Animation
 import androidx.compose.material.icons.rounded.AspectRatio
 import androidx.compose.material.icons.rounded.AudioFile
@@ -110,11 +111,13 @@ import androidx.compose.material.icons.rounded.Tab
 import androidx.compose.material.icons.rounded.TextFields
 import androidx.compose.material.icons.rounded.TextFormat
 import androidx.compose.material.icons.rounded.TextIncrease
+import androidx.compose.material.icons.rounded.ThumbDown
 import androidx.compose.material.icons.rounded.Timer
 import androidx.compose.material.icons.rounded.TouchApp
 import androidx.compose.material.icons.rounded.Translate
 import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material.icons.rounded.Tv
+import androidx.compose.material.icons.rounded.UnfoldLess
 import androidx.compose.material.icons.rounded.Update
 import androidx.compose.material.icons.rounded.Upload
 import androidx.compose.material.icons.rounded.Usb
@@ -171,6 +174,7 @@ internal fun settingGlyphFor(key: String): SettingGlyph? = bydSettingGlyphFor(ke
     "playback_service_idle_shutdown_minutes" -> g(Icons.Rounded.PowerSettingsNew, Red)
     "prefer_high_refresh_rate" -> g(Icons.Rounded.Speed, Orange)
     "hide_tablet_navigation_bar" -> g(Icons.Rounded.Fullscreen, Indigo)
+    "mini_player_auto_hide_on_scroll" -> g(Icons.Rounded.UnfoldLess, Teal)
     "tv_interface" -> g(Icons.Rounded.Tv, Teal)
     "always_record_logs_enabled" -> g(Icons.Rounded.BugReport, Graphite)
     // app updates
@@ -216,6 +220,7 @@ internal fun settingGlyphFor(key: String): SettingGlyph? = bydSettingGlyphFor(ke
     "allow_mixed_playback" -> g(Icons.Rounded.Layers, Teal)
     "preempt_audio_focus" -> g(Icons.Rounded.NotificationsActive, Red)
     "stop_on_bluetooth_disconnect" -> g(Icons.Rounded.BluetoothDisabled, Blue)
+    "dislike_list_in_playback_enabled" -> g(Icons.Rounded.ThumbDown, Pink)
     "bili_sponsor_block_enabled" -> g(Icons.Rounded.ContentCut, Pink)
     "usb_exclusive_playback" -> g(Icons.Rounded.Usb, Green)
     "youtube_playback_source" -> g(Icons.Rounded.SmartDisplay, Red)
@@ -242,6 +247,7 @@ internal fun settingGlyphFor(key: String): SettingGlyph? = bydSettingGlyphFor(ke
     "nowplaying_keep_screen_on" -> g(Icons.Rounded.LightMode, Orange)
     "nowplaying_toolbar_items" -> g(Icons.Rounded.Reorder, Teal)
     "nowplaying_toolbar_dock_enabled" -> g(Icons.Rounded.CallToAction, Slate)
+    "nowplaying_style" -> g(Icons.Rounded.Album, Red)
     "nowplaying_immersive_mode" -> g(Icons.Rounded.Fullscreen, Indigo)
     "nowplaying_cover_lyrics_enabled" -> g(Icons.Rounded.Lyrics, Violet)
     "nowplaying_progress_show_quality_switch" -> g(Icons.Rounded.HighQuality, Orange)

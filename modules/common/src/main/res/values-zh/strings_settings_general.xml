@@ -27,6 +27,8 @@
     <string name="settings_prefer_high_refresh_rate_desc">请求设备支持的最高刷新率；省电、温控和系统设置仍可能限制刷新率</string>
     <string name="settings_hide_tablet_navigation_bar">横屏时隐藏系统导航栏</string>
     <string name="settings_hide_tablet_navigation_bar_desc">仅适用于平板。车机请保持关闭，以免隐藏车辆操作栏</string>
+    <string name="settings_mini_player_auto_hide_on_scroll">滑动时自动收起播放卡片</string>
+    <string name="settings_mini_player_auto_hide_on_scroll_desc">向下滚动页面时自动隐藏底部播放卡片，向上滚动或切换页面时重新显示</string>
     <string name="settings_playback_idle_shutdown_dialog_title">暂停多久后退出</string>
     <string name="settings_playback_idle_shutdown_off">不自动退出</string>
     <string name="settings_playback_background_recovery">后台播放自动恢复</string>
@@ -104,7 +106,9 @@
     <string name="settings_heartbeat_section_title">心动模式</string>
     <string name="settings_heartbeat_section_desc">使用网易云官方心动模式推荐（基于你的「我喜欢的音乐」与当前播放歌曲），需要先登录网易云</string>
     <string name="settings_heartbeat_dislike_title">不喜欢名单</string>
-    <string name="settings_heartbeat_dislike_desc">管理心动模式里不想再听的歌曲和歌手：永久屏蔽，或按次数、天数暂时屏蔽</string>
+    <string name="settings_heartbeat_dislike_desc">管理不想再听的歌曲和歌手：永久屏蔽，或按次数、天数暂时屏蔽</string>
+    <string name="settings_dislike_in_playback">播放时跳过不喜欢的歌</string>
+    <string name="settings_dislike_in_playback_desc">私人漫游不放名单里的歌，歌单播放轮到时跳过。自己点的歌照常播放</string>
     <string name="settings_playback_volume_normalization">响度均衡</string>
     <string name="settings_playback_volume_normalization_desc">逐曲自动平衡音量并记住每首歌的响度，USB 独占时不生效</string>
     <string name="settings_playback_loudness_max_boost">最大提升</string>

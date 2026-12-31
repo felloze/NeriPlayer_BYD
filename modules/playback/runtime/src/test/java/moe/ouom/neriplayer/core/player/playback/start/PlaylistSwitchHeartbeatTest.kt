@@ -7,8 +7,11 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
+import moe.ouom.neriplayer.core.player.heartbeat.DislikesFixture
 import moe.ouom.neriplayer.core.player.heartbeat.PlaybackHeartbeat
 import moe.ouom.neriplayer.core.player.heartbeat.PlaybackHeartbeatPort
+import moe.ouom.neriplayer.core.player.heartbeat.dislikedSong
+import moe.ouom.neriplayer.core.player.heartbeat.playAllStartIndex
 import moe.ouom.neriplayer.core.player.host.PlayerDownloadAccess
 import moe.ouom.neriplayer.core.player.lifecycle.runtime.PlayerEngineHandles
 import moe.ouom.neriplayer.core.player.lifecycle.runtime.PlayerRuntimeSession
@@ -110,13 +113,18 @@ class PlaylistSwitchHeartbeatTest {
     fun `whoever starts a playlist hears about it only once it really starts`() = runTest {
         val fixture = Fixture(this)
         var starts = 0
-        fun start() = fixture.commands.playPlaylistImpl(fixture.other, 0, onStarting = { starts++ })
+        val queueWhenStarted = mutableListOf<List<Long>>()
+        fun start() = fixture.commands.playPlaylistImpl(
+            fixture.other, 0,
+            onStarting = { starts++; assertEquals(starts - 1, queueWhenStarted.size) },
+            onStarted = { queueWhenStarted += fixture.queueIds() }
+        )
         fixture.blocked = true
         assertFalse(start())
         fixture.blocked = false
         fixture.asksAboutVolume = true
         assertFalse(start())
-        assertEquals("the user has not said yes", 0, starts)
+        assertEquals("the user has not said yes", 0 to 0, starts to queueWhenStarted.size)
 
         fixture.confirmed()
         assertEquals(1, starts)
@@ -124,6 +132,28 @@ class PlaylistSwitchHeartbeatTest {
         fixture.asksAboutVolume = false
         assertTrue(start())
         assertEquals(2, starts)
+        assertEquals("the songs are in the queue by then", List(2) { listOf(11L, 12L, 13L) }, queueWhenStarted)
+    }
+
+    @Test
+    fun `skips at the start of a list belong to that request only`() = runTest {
+        val fixture = Fixture(this)
+        val rule = dislikedSong(fixture.other[0], count = 3)
+        val list = DislikesFixture(rule)
+        list.installedDuring {
+            fixture.asksAboutVolume = true
+            assertFalse(fixture.commands.playPlaylistImpl(fixture.other, playAllStartIndex(fixture.other, shuffled = false)))
+            fixture.asksAboutVolume = false
+            assertTrue(fixture.commands.playPlaylistImpl(fixture.other, 1))
+            list.settle()
+            assertTrue("the user said no and then tapped that song", list.rejected.isEmpty())
+
+            fixture.asksAboutVolume = true
+            assertFalse(fixture.commands.playPlaylistImpl(fixture.other, playAllStartIndex(fixture.other, shuffled = false)))
+            fixture.confirmed()
+            list.settle()
+            assertEquals("this time the user said yes", listOf(setOf(rule.revision)), list.rejected)
+        }
     }
 
     @Test
@@ -138,6 +168,20 @@ class PlaylistSwitchHeartbeatTest {
         // 参数依次是序号、起始位置，最后一个是能不能改用本机记住的位置
         val start = fixture.starts.single()
         assertEquals(listOf(1, 42_000L, false), listOf(start[0], start[1], start.last()))
+    }
+
+    @Test
+    fun `songs chosen for an empty queue keep their order in shuffle mode and a long programme goes on where it was`() = runTest {
+        val fixture = Fixture(this)
+        fixture.queue.setShuffleMode(true)
+        fixture.asksAboutVolume = true
+
+        assertFalse(fixture.commands.playPlaylistImpl(fixture.other, 0, keepOrder = true))
+        fixture.confirmed()
+
+        assertEquals(listOf(11L, 12L, 13L), fixture.queueIds())
+        assertEquals(0, fixture.queue.snapshot().currentIndex)
+        assertEquals("the remembered position may be used", true, fixture.starts.single().last())
     }
 
     private class Fixture(private val scope: TestScope) {

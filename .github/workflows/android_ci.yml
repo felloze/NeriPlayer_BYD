@@ -39,6 +39,10 @@ on:
       - '.github/workflows/recover_keystore.yml'
       - '.github/renovate.json5'
       - '.github/workflows/renovate_config.yml'
+      # Android 构建不读 ios/，iOS 有自己的工作流；核对 iOS 共用清单的脚本测试改由 automation_checks.yml 跑
+      # 只在 PR 上跳过：签名发布要求主线上的那个提交有完整的 Android CI 记录
+      - 'ios/**'
+      - '.github/workflows/ios_*.yml'
   workflow_dispatch:
 
 permissions:
@@ -46,6 +50,8 @@ permissions:
 
 env:
   GRADLE_OPTS: -Dorg.gradle.caching=true
+  # gradle.properties 里的参数让 JVM 只做快速编译，适合本机短任务；Lint 和发布构建要跑十几分钟，完整优化更快
+  CI_GRADLE_JVMARGS: -Xmx5g -XX:+UseParallelGC -XX:ReservedCodeCacheSize=512m -Dfile.encoding=UTF-8
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
@@ -96,7 +102,7 @@ jobs:
       - name: Check quality ratchets
         env:
           BASE_REF: ${{ github.event_name == 'pull_request' && 'HEAD^1' || '' }}
-        run: python3 -B .github/scripts/quality_ratchets.py ${BASE_REF:+--base-ref "$BASE_REF"}
+        run: python3 -B .github/scripts/quality_ratchets.py --summary "$GITHUB_STEP_SUMMARY" ${BASE_REF:+--base-ref "$BASE_REF"}
 
       - name: Prepare shared build identity
         id: metadata
@@ -183,6 +189,7 @@ jobs:
           if-no-files-found: ignore
 
   # 修复：新测试在旧代码上必须失败；重构：旧测试在新代码上必须照样通过；其他 PR 列出改变了哪些行为
+  # 用哪个版本来判断写在 change_guard.yml，设置取自目标分支的提交，这个文件只负责准备环境
   old-and-new-behavior:
     name: Old and new behavior
     needs: quick-check
@@ -209,7 +216,7 @@ jobs:
         id: plan
         if: ${{ github.event_name == 'pull_request' }}
         shell: bash
-        run: python3 -B tools_pub/quality/behavior_evidence.py --base HEAD^1 --plan | tee -a "$GITHUB_OUTPUT"
+        run: python3 -B tools_pub/quality/guard_tool.py verify --base HEAD^1 --plan | tee -a "$GITHUB_OUTPUT"
 
       - name: Set up JDK 21
         if: ${{ steps.plan.outputs.compare == 'true' }}
@@ -253,7 +260,7 @@ jobs:
           # 重跑作业时事件里还是旧标题，所以现查一次
           PR_TITLE="$(gh api "repos/$GITHUB_REPOSITORY/pulls/$PR_NUMBER" --jq .title)" || PR_TITLE="$EVENT_TITLE"
           export PR_TITLE
-          python3 -B tools_pub/quality/behavior_evidence.py --base HEAD^1 --output build/ci/behavior.json
+          python3 -B tools_pub/quality/guard_tool.py verify --base HEAD^1 --json build/ci/behavior.json --logs "$RUNNER_TEMP/behavior-evidence"
 
       - name: Upload the comparison
         if: ${{ !cancelled() }}
@@ -321,7 +328,8 @@ jobs:
           :lyrics:verifyCrap :platform:verifyCrap :platform:verifyDomainDependencies :sync:verifyCrap :sync:verifyDomainDependencies
           :local:verifySyncIntegrationCrap :download:logic:verifyCrap :download:runtime:verifyCrap
           :listentogether:verifyCrap :listentogether:verifyDomainDependencies :ltwlan:verifyCrap :mod:verifyCrap
-          verifyModularization -x verifyLint --init-script .github/scripts/jvm_test_diagnostics.init.gradle
+          verifyModularization -x verifyLint -x verifyMaintainabilityScore
+          --init-script .github/scripts/jvm_test_diagnostics.init.gradle
           --init-script .github/scripts/jvm_test_retry.init.gradle
           --warning-mode all --stacktrace
 
@@ -415,7 +423,7 @@ jobs:
       - name: Run lint
         run: >-
           python3 -B .github/scripts/retry_on_network_failure.py --log build/ci/lint.log --
-          ./gradlew --continue verifyLint --warning-mode all --stacktrace
+          ./gradlew --continue verifyLint --parallel "-Dorg.gradle.jvmargs=$CI_GRADLE_JVMARGS" --warning-mode all --stacktrace
 
       - name: List all failures
         if: ${{ !cancelled() }}
@@ -445,7 +453,8 @@ jobs:
       ORG_GRADLE_PROJECT_buildUuid: ${{ needs.ci-tooling.outputs.build_uuid }}
       ORG_GRADLE_PROJECT_buildTimestamp: ${{ needs.ci-tooling.outputs.build_timestamp }}
       ORG_GRADLE_PROJECT_buildVersionTimestamp: ${{ needs.ci-tooling.outputs.build_version_timestamp }}
-    # 普通 app 测试按四个模拟器并行，库模块只在 0 号分片完整运行
+    # 普通 app 测试按八个模拟器并行，库模块只在 0 号分片完整运行
+    # 用例按哈希取余分组，八分之 n 和八分之 n+4 原是同一组，所以两组用同一种图形后端
     strategy:
       fail-fast: false
       matrix:
@@ -460,19 +469,19 @@ jobs:
               :database:connectedDebugAndroidTest :local:connectedDebugAndroidTest :ltwlan:connectedDebugAndroidTest
               :playback:runtime:connectedDebugAndroidTest :sync:connectedDebugAndroidTest
             app_test_arguments: >-
-              -Pandroid.testInstrumentationRunnerArguments.numShards=4
+              -Pandroid.testInstrumentationRunnerArguments.numShards=8
               -Pandroid.testInstrumentationRunnerArguments.shardIndex=0
               -Pandroid.testInstrumentationRunnerArguments.notClass=moe.ouom.neriplayer.ui.screen.tab.settings.component.floating.SettingsExternalLyricsPageTouchTest
               -Pandroid.testInstrumentationRunnerArguments.neriplayerAdditionalExcludedClass=moe.ouom.neriplayer.activity.MainActivityRotationContinuityTest
               -Pandroid.testInstrumentationRunnerArguments.neriplayerAdditionalExcludedClass2=moe.ouom.neriplayer.ui.effect.glass.AdvancedGlassInverseMaskParityTest
           - shard: 1
             test_group: shard 1
-            # 该分片在 SwiftShader 宿主上重复掉线，用 ANGLE 路径隔离图形后端影响
+            # 这组用例在 SwiftShader 宿主上重复掉线，用 ANGLE 路径隔离图形后端影响
             emulator_gpu: swangle
             build_tasks: ":app:assembleDebug :app:assembleDebugAndroidTest"
             module_tests: ""
             app_test_arguments: >-
-              -Pandroid.testInstrumentationRunnerArguments.numShards=4
+              -Pandroid.testInstrumentationRunnerArguments.numShards=8
               -Pandroid.testInstrumentationRunnerArguments.shardIndex=1
               -Pandroid.testInstrumentationRunnerArguments.notClass=moe.ouom.neriplayer.ui.screen.tab.settings.component.floating.SettingsExternalLyricsPageTouchTest
               -Pandroid.testInstrumentationRunnerArguments.neriplayerAdditionalExcludedClass=moe.ouom.neriplayer.activity.MainActivityRotationContinuityTest
@@ -484,7 +493,7 @@ jobs:
             build_tasks: ":app:assembleDebug :app:assembleDebugAndroidTest"
             module_tests: ""
             app_test_arguments: >-
-              -Pandroid.testInstrumentationRunnerArguments.numShards=4
+              -Pandroid.testInstrumentationRunnerArguments.numShards=8
               -Pandroid.testInstrumentationRunnerArguments.shardIndex=2
               -Pandroid.testInstrumentationRunnerArguments.notClass=moe.ouom.neriplayer.ui.screen.tab.settings.component.floating.SettingsExternalLyricsPageTouchTest
               -Pandroid.testInstrumentationRunnerArguments.neriplayerAdditionalExcludedClass=moe.ouom.neriplayer.activity.MainActivityRotationContinuityTest
@@ -496,13 +505,60 @@ jobs:
             build_tasks: ":app:assembleDebug :app:assembleDebugAndroidTest"
             module_tests: ""
             app_test_arguments: >-
-              -Pandroid.testInstrumentationRunnerArguments.numShards=4
+              -Pandroid.testInstrumentationRunnerArguments.numShards=8
               -Pandroid.testInstrumentationRunnerArguments.shardIndex=3
               -Pandroid.testInstrumentationRunnerArguments.notClass=moe.ouom.neriplayer.ui.screen.tab.settings.component.floating.SettingsExternalLyricsPageTouchTest
               -Pandroid.testInstrumentationRunnerArguments.neriplayerAdditionalExcludedClass=moe.ouom.neriplayer.activity.MainActivityRotationContinuityTest
               -Pandroid.testInstrumentationRunnerArguments.neriplayerAdditionalExcludedClass2=moe.ouom.neriplayer.ui.effect.glass.AdvancedGlassInverseMaskParityTest
-          # 完整宿主触摸回归使用独立的新 AVD，隔离套件间图形状态并保留全部断言
           - shard: 4
+            test_group: shard 4
+            emulator_gpu: swiftshader
+            build_tasks: ":app:assembleDebug :app:assembleDebugAndroidTest"
+            module_tests: ""
+            app_test_arguments: >-
+              -Pandroid.testInstrumentationRunnerArguments.numShards=8
+              -Pandroid.testInstrumentationRunnerArguments.shardIndex=4
+              -Pandroid.testInstrumentationRunnerArguments.notClass=moe.ouom.neriplayer.ui.screen.tab.settings.component.floating.SettingsExternalLyricsPageTouchTest
+              -Pandroid.testInstrumentationRunnerArguments.neriplayerAdditionalExcludedClass=moe.ouom.neriplayer.activity.MainActivityRotationContinuityTest
+              -Pandroid.testInstrumentationRunnerArguments.neriplayerAdditionalExcludedClass2=moe.ouom.neriplayer.ui.effect.glass.AdvancedGlassInverseMaskParityTest
+          - shard: 5
+            test_group: shard 5
+            # 与 1 号分片同组，沿用它的图形后端
+            emulator_gpu: swangle
+            build_tasks: ":app:assembleDebug :app:assembleDebugAndroidTest"
+            module_tests: ""
+            app_test_arguments: >-
+              -Pandroid.testInstrumentationRunnerArguments.numShards=8
+              -Pandroid.testInstrumentationRunnerArguments.shardIndex=5
+              -Pandroid.testInstrumentationRunnerArguments.notClass=moe.ouom.neriplayer.ui.screen.tab.settings.component.floating.SettingsExternalLyricsPageTouchTest
+              -Pandroid.testInstrumentationRunnerArguments.neriplayerAdditionalExcludedClass=moe.ouom.neriplayer.activity.MainActivityRotationContinuityTest
+              -Pandroid.testInstrumentationRunnerArguments.neriplayerAdditionalExcludedClass2=moe.ouom.neriplayer.ui.effect.glass.AdvancedGlassInverseMaskParityTest
+          - shard: 6
+            test_group: shard 6
+            # 与 2 号分片同组，沿用它的图形后端
+            emulator_gpu: swangle
+            build_tasks: ":app:assembleDebug :app:assembleDebugAndroidTest"
+            module_tests: ""
+            app_test_arguments: >-
+              -Pandroid.testInstrumentationRunnerArguments.numShards=8
+              -Pandroid.testInstrumentationRunnerArguments.shardIndex=6
+              -Pandroid.testInstrumentationRunnerArguments.notClass=moe.ouom.neriplayer.ui.screen.tab.settings.component.floating.SettingsExternalLyricsPageTouchTest
+              -Pandroid.testInstrumentationRunnerArguments.neriplayerAdditionalExcludedClass=moe.ouom.neriplayer.activity.MainActivityRotationContinuityTest
+              -Pandroid.testInstrumentationRunnerArguments.neriplayerAdditionalExcludedClass2=moe.ouom.neriplayer.ui.effect.glass.AdvancedGlassInverseMaskParityTest
+          - shard: 7
+            test_group: shard 7
+            # 与 3 号分片同组，沿用它的图形后端
+            emulator_gpu: swiftshader
+            build_tasks: ":app:assembleDebug :app:assembleDebugAndroidTest"
+            module_tests: ""
+            app_test_arguments: >-
+              -Pandroid.testInstrumentationRunnerArguments.numShards=8
+              -Pandroid.testInstrumentationRunnerArguments.shardIndex=7
+              -Pandroid.testInstrumentationRunnerArguments.notClass=moe.ouom.neriplayer.ui.screen.tab.settings.component.floating.SettingsExternalLyricsPageTouchTest
+              -Pandroid.testInstrumentationRunnerArguments.neriplayerAdditionalExcludedClass=moe.ouom.neriplayer.activity.MainActivityRotationContinuityTest
+              -Pandroid.testInstrumentationRunnerArguments.neriplayerAdditionalExcludedClass2=moe.ouom.neriplayer.ui.effect.glass.AdvancedGlassInverseMaskParityTest
+          # 完整宿主触摸回归使用独立的新 AVD，隔离套件间图形状态并保留全部断言
+          - shard: 8
             test_group: External Lyrics host
             emulator_gpu: swangle
             build_tasks: ":app:assembleDebug :app:assembleDebugAndroidTest"
@@ -510,7 +566,7 @@ jobs:
             app_test_arguments: >-
               -Pandroid.testInstrumentationRunnerArguments.class=moe.ouom.neriplayer.ui.screen.tab.settings.component.floating.SettingsExternalLyricsPageTouchTest
           # 真实 Activity 旋转单独运行，避免共享图形宿主的状态影响连续性回归
-          - shard: 5
+          - shard: 9
             test_group: Player rotation host
             emulator_gpu: swangle
             build_tasks: ":app:assembleDebug :app:assembleDebugAndroidTest"
@@ -518,7 +574,7 @@ jobs:
             app_test_arguments: >-
               -Pandroid.testInstrumentationRunnerArguments.class=moe.ouom.neriplayer.activity.MainActivityRotationContinuityTest
           # 冻结参考和生产玻璃图均在 SwiftShader 宿主掉线，独立 ANGLE 宿主保留完整渲染回归
-          - shard: 6
+          - shard: 10
             test_group: Glass rendering host
             emulator_gpu: swangle
             build_tasks: ":app:assembleDebug :app:assembleDebugAndroidTest"
@@ -577,6 +633,20 @@ jobs:
           echo "ANDROID_SDK_ROOT=${ANDROID_HOME:?ANDROID_HOME must select an Android SDK}" >> "$GITHUB_ENV"
           python3 -B .github/scripts/prepare_android_emulator.py
 
+      # adb 日志只写“read failed”，内核事件能看出是 adb 还是模拟器先断开，只含端口和状态，不含传输内容
+      # 使用独立的追踪缓冲区，不会混入其他程序的记录；boot 时钟与 /proc/uptime 一致，便于换算
+      - name: Record who closes the adb connection
+        run: |
+          if ! sudo sh -ec '
+            mkdir /sys/kernel/tracing/instances/adb
+            cd /sys/kernel/tracing/instances/adb
+            echo boot > trace_clock
+            echo "sport == 5555 || dport == 5555" > events/sock/inet_sock_set_state/filter
+            echo 1 > events/sock/inet_sock_set_state/enable
+          '; then
+            echo "::warning::The kernel does not record who closes the adb connection"
+          fi
+
       - name: Run connected Android tests
         id: connected
         # 由下方步骤区分模拟器丢失与测试失败，测试失败仍会让作业失败
@@ -588,7 +658,9 @@ jobs:
           INSTRUMENTATION_APP_ARGUMENTS: ${{ matrix.app_test_arguments }}
           INSTRUMENTATION_COLLECT_FULL_INVENTORY: ${{ matrix.shard == 0 && 'true' || 'false' }}
           # 少量失败用例各自单独重跑一次，必须全部通过并以警告标注为不稳定用例
-          INSTRUMENTATION_FLAKY_RETRY_LIMIT: 3
+          # 四个分片时每个限 3 个，全部加起来 12 个；分成八个后每个限 1 个，拆分片不能让更多失败混过去
+          # 超出的分片在新模拟器上整道重跑，首轮失败的用例在那里必须真的通过，跳过不算
+          INSTRUMENTATION_FLAKY_RETRY_LIMIT: ${{ matrix.shard < 8 && 1 || 3 }}
         with: &connected-emulator
           api-level: 35
           target: google_apis
@@ -662,7 +734,7 @@ jobs:
           exit 1
 
       - name: Verify instrumented test routing
-        if: ${{ matrix.shard < 4 || matrix.test_group == 'Player rotation host' || matrix.test_group == 'Glass rendering host' }}
+        if: ${{ matrix.shard < 8 || matrix.test_group == 'Player rotation host' || matrix.test_group == 'Glass rendering host' }}
         shell: python
         env:
           TEST_GROUP: ${{ matrix.test_group }}
@@ -729,6 +801,20 @@ jobs:
             grep -Ei 'out of memory|oom-kill|oom_reaper|killed process|segfault|qemu' \
               > "$diagnostics_dir/kernel-filtered.txt" || true
 
+      # 两台模拟器共用同一个 adb 服务端，最后收集一次就包含两轮；事件时间是开机后的秒数，附上当前时间用于换算
+      - name: Save the adb server log and connection events
+        if: always()
+        shell: bash
+        run: |
+          diagnostics_dir=build/reports/emulator-host
+          if ! { mkdir -p "$diagnostics_dir" && cp "${TMPDIR:-/tmp}/adb.$UID.log" "$diagnostics_dir/adb-server.log"; }; then
+            echo "::warning::The adb server log was not saved"
+          fi
+          if ! { date -u +%FT%T.%NZ; cat /proc/uptime; sudo cat /sys/kernel/tracing/instances/adb/trace; } \
+              > "$diagnostics_dir/adb-connection-states.txt"; then
+            echo "::warning::The adb connection events were not saved"
+          fi
+
       - name: Upload Android test reports
         if: always()
         uses: actions/upload-artifact@v6
@@ -757,15 +843,18 @@ jobs:
       fail-fast: false
       matrix:
         include:
+          # 能安装的最旧系统：启动、主要页面、本地播放和数据库升级；其余作业都跑在 Android 14 和 15 上
+          - lane: api28-oldest
+            api_level: 28
+            profile: pixel_6
+            build_tasks: ":app:assembleDebug :app:assembleDebugAndroidTest :database:assembleDebugAndroidTest :playback:runtime:assembleDebugAndroidTest"
           - lane: api34-wal
             api_level: 34
             profile: pixel_6
-            module_dir: modules/local
             build_tasks: ":local:assembleDebugAndroidTest"
           - lane: api35-tablet
             api_level: 35
             profile: medium_tablet
-            module_dir: app
             build_tasks: ":app:assembleDebug :app:assembleDebugAndroidTest"
     steps:
       - name: Checkout
@@ -832,8 +921,8 @@ jobs:
         with:
           name: android-compatibility-test-reports-${{ matrix.lane }}
           path: |
-            ${{ matrix.module_dir }}/build/reports/androidTests/connected/**
-            ${{ matrix.module_dir }}/build/outputs/androidTest-results/connected/**
+            **/build/reports/androidTests/connected/**
+            **/build/outputs/androidTest-results/connected/**
             build/reports/compatibility/${{ matrix.lane }}/**
           if-no-files-found: warn
           retention-days: 14

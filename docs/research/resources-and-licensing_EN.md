@@ -60,7 +60,8 @@ The corresponding code of vocal separation is published as [neri-vocal-separatio
 | [accompanist-lyrics-core](https://github.com/6xingyv/accompanist-lyrics-core), [accompanist-lyrics-ui](https://github.com/6xingyv/accompanist-lyrics-ui) | Lyric parsing and display (submodules, from the maintainer's forks) | Apache-2.0 |
 | [ejs](https://github.com/yt-dlp/ejs) and the libraries it bundles, such as meriyah | Solving YouTube playback addresses | Unlicense; see the file header for the bundled libraries |
 | [ExecuTorch](https://github.com/pytorch/executorch) 1.5.1 | Model inference; the native library is downloaded on demand. The default package contains the unmodified Maven Central binaries; ARM64 devices without LSE use a [compatibility package](https://github.com/cwuom/NeriPlayer/releases/download/vocal-separation-v4/nvs-runtime-executorch-1.5.1-arm64-v8a-baseline.zip) whose `libexecutorch.so` is built from v1.5.1 with the upstream fix [pytorch/executorch#25302](https://github.com/pytorch/executorch/pull/25302) using NDK r28c, with SME and SME2 disabled; build scripts and licences are included; devices with SME and without SME2 use an [accelerated package](https://github.com/cwuom/NeriPlayer/releases/download/vocal-separation-v4/nvs-runtime-executorch-1.5.1-arm64-v8a-sme.zip) built from v1.5.1 with a modified XNNPACK and NDK r30, with the patch included ([#1052](https://github.com/cwuom/NeriPlayer/pull/1052)) | BSD-3-Clause |
-| [llama.cpp](https://github.com/ggml-org/llama.cpp) (ggml Hexagon backend) | NPU runtime, downloaded on demand | MIT |
+| [llama.cpp](https://github.com/ggml-org/llama.cpp) (ggml Hexagon and OpenCL backends) | NPU and GPU runtimes, downloaded on demand | MIT |
+| [OpenCL-Headers](https://github.com/KhronosGroup/OpenCL-Headers) | Used to compile the GPU runtime; the driver is part of the phone and not distributed with the app | Apache-2.0 |
 | [fbjni](https://github.com/facebookincubator/fbjni), [nativeloader](https://github.com/facebook/soloader) | Dependencies of ExecuTorch | Apache-2.0 |
 | [QuickJS-ng](https://github.com/quickjs-ng/quickjs) 0.18.0 | JavaScript engine that runs mod scripts | MIT |
 
@@ -82,7 +83,7 @@ The corresponding code of vocal separation is published as [neri-vocal-separatio
 
 ## 4. Models and training data
 
-Models are not included in the APK; the app downloads them on demand or the user imports them. The weights are covered neither by the repository's GPL-3.0 nor by the alternative native licence.
+Models are not included in the APK; the app downloads them on demand or the user imports them. The weights are covered neither by the repository's GPL-3.0 nor by the alternative native licence. The only exception is the small network for moods: it has just 754 parameters, is written in the Kotlin source and is provided under GPL-3.0. It was trained on 1,663 FMA tracks under CC0, public domain, CC BY and CC BY-SA with labels heard by GPT-6.3 Astra; every track is credited in the [list of training songs](./mood-training-data.csv).
 
 ### 4.1 Public files
 
@@ -98,6 +99,8 @@ Models are not included in the APK; the app downloads them on demand or the user
 | `nla-c-v3.pte` | Same | Checks the first model; same architecture and size, trained further from it | Everything used for the first model, plus RWC Popular Music, the singing databases of 御丹宮くるみ and おふとんP, Common Voice Cantonese, 張悅楷講古, words.hk Cantonese speech, the English part of CSD, 722 songs generated with ACE-Step 1.5, 88 tracks from the training part of MUSDB18 with their lyrics annotations, and the English part of the Lem singing corpus | CC BY-NC-SA 4.0 |
 | `nla-pron-v3.bin` | Same | Compiled from existing dictionaries | The sources of `nla-pron-v1`, plus ToJyutping and the word list of rime-cantonese | The licence of each source |
 | `nvs-npu-2-v*.zip`, `nvs-npu-3-v*.zip` | `vocal-separation-v3`, `vocal-separation-v4` | Built from llama.cpp source (commit `3c7ab9a`) with changes, using the compiler of Qualcomm's Hexagon SDK 6.7 | — | MIT for the llama.cpp part; the SDK tools are subject to Qualcomm's terms |
+| `nvs-gpu-1-arm64-v8a.zip` | `vocal-separation-v4` | Built from the same llama.cpp source with a changed OpenCL backend; contains no files from Qualcomm | — | MIT for the llama.cpp part |
+| `nvs-mtk-1-arm64-v8a.zip` | `vocal-separation-v4` | Built from code of this project and the ggml part of llama.cpp; calls the Neuron Adapter that is part of the phone and contains no files from MediaTek | — | MIT for the llama.cpp part |
 
 The FMA tracks behind both kinds of models are credited one by one in files on the release pages: `nvs-p-v4-training-data.csv`, `nvs-p-v5-training-data.csv`, `nla-t-v2-training-data.csv` and `nla-v3-training-data.csv`. The last one also lists the MUSDB18 tracks used. The full credits of the alignment models are in the [NOTICE](https://github.com/cwuom/NeriPlayer/releases/download/lyric-alignment-v3/nla-NOTICE.txt) of version 3.
 
@@ -105,7 +108,7 @@ The FMA tracks behind both kinds of models are credited one by one in files on t
 
 | Name | Used for | Licence or conditions |
 |---|---|---|
-| [FMA](https://github.com/mdeff/fma) | Training audio for separation and alignment | Differs per track; only the categories listed above were used |
+| [FMA](https://github.com/mdeff/fma) | Training audio for separation, alignment and moods | Differs per track; only the categories listed above were used |
 | [MUSDB18-HQ](https://doi.org/10.5281/zenodo.3338373) | The training part for fine-tuning the Ultra model, the test part for evaluation only | Non-commercial use |
 | [MUSDB18](https://doi.org/10.5281/zenodo.1117372) and its [lyrics annotations](https://zenodo.org/records/3989267) | 88 tracks of the training part for `nla-c-v3`, the test part for evaluating the aligner | Audio for non-commercial and educational use; annotations CC BY-NC-SA 4.0, for research |
 | [GTSinger](https://github.com/AaronZ345/GTSinger), [M4Singer](https://github.com/M4Singer/M4Singer) | Training the aligner; fine-tuning the Ultra model `nvs-p-v5` | CC BY-NC-SA 4.0, with additional terms of use |

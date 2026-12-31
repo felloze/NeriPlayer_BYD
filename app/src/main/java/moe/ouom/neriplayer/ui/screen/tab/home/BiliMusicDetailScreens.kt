@@ -64,10 +64,13 @@ import moe.ouom.neriplayer.data.model.bilibili.music.BiliMusicRankType
 import moe.ouom.neriplayer.data.model.bilibili.music.toPlayableBiliVideoItem
 import moe.ouom.neriplayer.data.model.bilibili.music.toPlayableHotVideoItems
 import moe.ouom.neriplayer.data.model.bilibili.music.toPlayableRankVideoItems
+import moe.ouom.neriplayer.core.player.heartbeat.playAllStartIndex
 import moe.ouom.neriplayer.platform.bilibili.api.image.buildBiliThumbnailUrl
+import moe.ouom.neriplayer.platform.bilibili.favorite.toCanonicalBiliSongItem
 import moe.ouom.neriplayer.ui.component.common.NeriChoiceChip
 import moe.ouom.neriplayer.ui.navigation.LocalMiniPlayerHeight
 import moe.ouom.neriplayer.ui.navigation.NavigationHostPageContentWindowInsets
+import moe.ouom.neriplayer.ui.navigation.miniplayer.MiniPlayerRevealOnPageChange
 import moe.ouom.neriplayer.ui.navigation.scrollToTopForReselect
 import moe.ouom.neriplayer.ui.navigation.scrollToTopOnTitleBarTap
 import moe.ouom.neriplayer.ui.theme.NeriDesign
@@ -114,6 +117,7 @@ internal fun BiliMusicRankDetailScreen(
     )
     val ui by vm.uiState.collectAsStateWithLifecycle()
     val state = ui.biliMusicRank
+    MiniPlayerRevealOnPageChange { activeRankType }
     val listState = rememberLazyListState()
     // 列表为空时会卸载，原先重新出现时从顶部开始；状态提升后保持这一行为
     LaunchedEffect(state.songs.isEmpty()) {
@@ -246,7 +250,7 @@ internal fun BiliMusicRankDetailScreen(
                             FilledTonalButton(
                                 onClick = {
                                     if (playableVideos.isNotEmpty()) {
-                                        onPlay(playableVideos, 0)
+                                        onPlay(playableVideos, playAllStartIndex(playableVideos.map(BiliVideoItem::toCanonicalBiliSongItem), shuffled = false))
                                     }
                                 },
                                 enabled = playableVideos.isNotEmpty(),
@@ -400,7 +404,7 @@ internal fun BiliMusicHotDetailScreen(
                         FilledTonalButton(
                             onClick = {
                                 if (playableVideos.isNotEmpty()) {
-                                    onPlay(playableVideos, 0)
+                                    onPlay(playableVideos, playAllStartIndex(playableVideos.map(BiliVideoItem::toCanonicalBiliSongItem), shuffled = false))
                                 }
                             },
                             enabled = playableVideos.isNotEmpty(),

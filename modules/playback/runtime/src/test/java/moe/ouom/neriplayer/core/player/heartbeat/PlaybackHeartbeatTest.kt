@@ -207,6 +207,53 @@ class PlaybackHeartbeatTest {
     }
 
     @Test
+    fun `disliking the songs ahead brings a new batch without waiting for the next song`() = runTest {
+        val fixture = Fixture(this)
+        val ahead = (31L..35L).map { queuedSong(it, artist = "Ahead") }
+        val list = DislikesFixture()
+        list.onMoreBlocked = fixture.owner::heartbeatOnMoreBlocked
+        list.installedDuring {
+            fixture.owner.setHeartbeatMode(HeartbeatMode.ON)
+            fixture.selected.complete(ahead)
+            runCurrent()
+            assertEquals(1, fixture.selections)
+
+            list.entries.value = listOf(dislikedSong(ahead[0]))
+            list.settle()
+            runCurrent()
+            assertEquals("four of them can still play", 1, fixture.selections)
+
+            list.entries.value = listOf(dislikedArtist("ahead"))
+            list.settle()
+            runCurrent()
+            assertEquals("none of them can play", 2, fixture.selections)
+
+            list.entries.value = emptyList()
+            list.settle()
+            runCurrent()
+            assertEquals("nothing more is blocked", 2, fixture.selections)
+        }
+    }
+
+    @Test
+    fun `a list read before the first play after a restart brings no batch`() = runTest {
+        val fixture = Fixture(this)
+        fixture.owner.restoreHeartbeatModeFromState(HeartbeatMode.ON)
+        fixture.owner.heartbeatOnMoreBlocked()
+        runCurrent()
+        assertEquals(0, fixture.selections)
+
+        fixture.owner.heartbeatOnCurrentSongChanged(fixture.candidate)
+        runCurrent()
+        assertEquals("playback has started", 1, fixture.selections)
+        fixture.selected.complete(emptyList())
+        runCurrent()
+        fixture.owner.heartbeatOnMoreBlocked()
+        runCurrent()
+        assertEquals(2, fixture.selections)
+    }
+
+    @Test
     fun `room takes ownership before result returns so the batch is never reported`() = runTest {
         val fixture = Fixture(this)
         fixture.owner.setHeartbeatMode(HeartbeatMode.ON)
@@ -219,7 +266,7 @@ class PlaybackHeartbeatTest {
         assertEquals(listOf(fixture.seed), fixture.queue.snapshot().playlist)
     }
 
-    private class Fixture(scope: TestScope) {
+    internal class Fixture(scope: TestScope) {
         val seed = song(1)
         val candidate = song(2)
         val selected = CompletableDeferred<List<SongItem>>()
@@ -235,6 +282,7 @@ class PlaybackHeartbeatTest {
             override fun stableKey(song: SongItem): String = HeartbeatSongIdentity.identityKey(song)
             override fun sameIdentity(song: SongItem, other: SongItem?): Boolean =
                 other != null && stableKey(song) == stableKey(other)
+            override fun matchKeys(song: SongItem): Set<String> = setOf(stableKey(song))
         }
         val queue = PlayerQueueStateStore(identity).apply { publish(listOf(seed), 0) }
         private val port = object : PlaybackHeartbeatPort {

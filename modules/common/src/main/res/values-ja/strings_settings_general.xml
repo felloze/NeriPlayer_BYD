@@ -26,6 +26,8 @@
     <string name="settings_prefer_high_refresh_rate_desc">最高のリフレッシュレートを要求します。制限される場合があります。</string>
     <string name="settings_hide_tablet_navigation_bar">横向きでシステムのナビゲーションバーを隠す</string>
     <string name="settings_hide_tablet_navigation_bar_desc">タブレット専用。車載画面ではオフにしてください。</string>
+    <string name="settings_mini_player_auto_hide_on_scroll">スクロール時にミニプレーヤーを自動非表示</string>
+    <string name="settings_mini_player_auto_hide_on_scroll_desc">下にスクロールすると下部の再生カードを隠し、上にスクロールするかページを切り替えると再表示します</string>
     <string name="settings_playback_idle_shutdown_dialog_title">一時停止後の終了時間</string>
     <string name="settings_playback_idle_shutdown_off">終了しない</string>
     <string name="settings_playback_background_recovery">バックグラウンド再生を再開</string>
@@ -103,7 +105,9 @@
     <string name="settings_heartbeat_section_title">ハートビートモード</string>
     <string name="settings_heartbeat_section_desc">お気に入りの曲に基づくNetEaseのおすすめ。ログインが必要です。</string>
     <string name="settings_heartbeat_dislike_title">好きじゃないリスト</string>
-    <string name="settings_heartbeat_dislike_desc">ハートビートがスキップする曲とアーティスト</string>
+    <string name="settings_heartbeat_dislike_desc">聴きたくない曲とアーティスト</string>
+    <string name="settings_dislike_in_playback">好きじゃない曲をスキップ</string>
+    <string name="settings_dislike_in_playback_desc">プライベートラジオとプレイリストが対象です。自分で選んだ曲は再生します。</string>
     <string name="settings_playback_volume_normalization">音量の均一化</string>
     <string name="settings_playback_volume_normalization_desc">すべての曲を近い音量で再生。USB排他出力では無効。</string>
     <string name="settings_playback_loudness_max_boost">最大の増幅</string>

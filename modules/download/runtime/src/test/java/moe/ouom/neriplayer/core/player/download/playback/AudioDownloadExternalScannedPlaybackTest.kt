@@ -48,7 +48,10 @@ import org.mockito.Mockito.mock
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import moe.ouom.neriplayer.core.download.StoredEntry
+import moe.ouom.neriplayer.core.download.manager.catalog.PlaybackCatalogTestSupport
 import moe.ouom.neriplayer.core.download.storage.operation.lifecycle.emptyDownloadLibrarySnapshot
+import moe.ouom.neriplayer.core.download.storage.snapshot.ManagedDownloadSnapshotIndex
+import org.junit.Assert.assertNull
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [28], manifest = Config.NONE)
@@ -78,7 +81,8 @@ class AudioDownloadExternalScannedPlaybackTest {
     private lateinit var context: Context
     private lateinit var audio: File
     private lateinit var metadata: File
-    private val previousRefreshJob = GlobalDownloadManager.catalogRefresh.refreshJob
+    private val catalog = PlaybackCatalogTestSupport()
+    private val previousSnapshots = ManagedDownloadStorage.snapshotJobsForTest()
     private val completedReferences = AudioDownloadReferenceRegistry(30_000L, 16)
     private val coordinator = AudioDownloadPlaybackCoordinator(
         completedReferences,
@@ -91,6 +95,7 @@ class AudioDownloadExternalScannedPlaybackTest {
 
     @Before
     fun setUp() = runBlocking {
+        catalog.holdRefresh()
         previousMediaAccess = LocalMediaHostAccess.replaceForTest(null)
         previousDirectoryUri = ManagedDownloadStorage.configuredDirectoryUri()
         val resolver = mock(ContentResolver::class.java)
@@ -174,9 +179,10 @@ class AudioDownloadExternalScannedPlaybackTest {
 
     @After
     fun tearDown() = runBlocking {
-        GlobalDownloadManager.catalogRefresh.refreshJob?.takeUnless { it === previousRefreshJob }?.cancelAndJoin()
         ManagedDownloadStorage.settingsForTest().updateDirectoryUri(previousDirectoryUri)
         ManagedDownloadStorage.snapshotCacheStoreForTest().invalidate()
+        (ManagedDownloadStorage.snapshotJobsForTest() - previousSnapshots).forEach { it.cancelAndJoin() }
+        catalog.restore()
         LocalMediaHostAccess.replaceForTest(previousMediaAccess)
         LocalMediaSupport.clearLyricsLookupCache()
     }
@@ -596,6 +602,137 @@ class AudioDownloadExternalScannedPlaybackTest {
     }
 
     @Test
+    fun `a committed document stays playable during a provider outage`() = runBlocking {
+        val song = scannedSong(explicit = false)
+        ManagedDownloadStorage.settingsForTest().updateDirectoryUri(externalRoot.toString())
+        rememberCurrentBridge(song, audioUri)
+        externalAudioFailure = IllegalStateException("provider unavailable")
+
+        assertEquals(audioUri.toString(), coordinator.getLocalPlaybackUri(context, song))
+    }
+
+    @Test
+    fun `the committed raw reference takes priority over a different song bridge`() = runBlocking {
+        val song = scannedSong(explicit = false)
+        configureSelectedRootWithBridge(song)
+        completedReferences.rememberCompletedAudioReference("previous queue identity", storedAudio(audioUri))
+
+        val result = coordinator.resolvePermittedLocalPlayback(context, song, audioUri.toString())
+
+        assertEquals(LocalPlaybackReferenceResolution.Playable(audioUri.toString()), result)
+    }
+
+    @Test
+    fun `tags go to the song's own file while playback takes another download that just finished`() = runBlocking {
+        val song = scannedSong(explicit = false)
+        configureSelectedRootWithBridge(song)
+
+        assertEquals("playback is unchanged", LocalPlaybackReferenceResolution.Playable(alternateAudioUri.toString()),
+            coordinator.resolvePermittedLocalPlayback(context, song, song.mediaUri))
+        assertEquals(audioUri.toString(), writeReference(song))
+        assertEquals("the new download is written as itself", alternateAudioUri.toString(),
+            writeReference(song.copy(mediaUri = alternateAudioUri.toString())))
+    }
+
+    @Test
+    fun `tags follow a song whose own file is gone or belongs to the previous folder`() = runBlocking {
+        val song = scannedSong(explicit = false)
+        rememberCurrentBridge(song)
+        assertEquals("the download folder changed", currentAudioUri.toString(), writeReference(song))
+
+        configureSelectedRootWithBridge(song)
+        externalAudioMissing = true
+        assertEquals(alternateAudioUri.toString(), writeReference(song))
+    }
+
+    @Test
+    fun `tags of a download that just finished go to the address it finished with`() = runBlocking {
+        val song = scannedSong(explicit = false)
+        configureSelectedRootWithBridge(song)
+        val finished = storedAudio(audioUri).copy(mediaUri = alternateAudioUri.toString())
+        completedReferences.rememberCompletedAudioReference("previous queue identity", finished)
+
+        assertEquals("both addresses lead to the same file", alternateAudioUri.toString(), writeReference(song))
+    }
+
+    @Test
+    fun `tags are not written while it is unknown which file the song has`() = runBlocking {
+        val song = scannedSong(explicit = false)
+        configureSelectedRootWithBridge(song)
+        externalAudioFailure = IllegalStateException("provider unavailable")
+        assertNull("its own file cannot be checked", writeReference(song))
+
+        externalAudioFailure = null
+        externalReadGranted = false
+        assertNull("its own file may not be read", writeReference(song))
+
+        externalReadGranted = true
+        assertEquals(audioUri.toString(), writeReference(song))
+        unknownExplicitReferences.add(requireNotNull(song.mediaUri))
+        assertNull("it may be a file the user added", writeReference(song))
+    }
+
+    private suspend fun writeReference(song: SongItem): String? =
+        coordinator.resolveLocalWriteUri(context, song, requireNotNull(song.mediaUri))
+
+    @Test
+    fun `playing a committed document schedules a background catalog refresh`() = runBlocking {
+        val song = scannedSong(explicit = false)
+        rememberCurrentBridge(song)
+        val refresh = GlobalDownloadManager.catalogRefresh
+
+        // 在扫描结束清空任务前检查刷新状态
+        catalog.observeRefresh {
+            assertEquals(currentAudioUri.toString(), coordinator.getLocalPlaybackUri(context, song))
+            val scheduled = checkNotNull(refresh.refreshJob)
+            assertTrue(scheduled.isActive)
+            assertEquals(false, refresh.activeForceRefresh)
+        }
+    }
+
+    @Test
+    fun `playback withholds a committed document until the directory reopens`() = runBlocking {
+        val song = scannedSong(explicit = false)
+        rememberCurrentBridge(song)
+        val lease = ManagedDownloadDirectoryMutationFence.closeAndDrain()
+        try {
+            assertNull(coordinator.getLocalPlaybackUri(context, song))
+            assertUnknown(coordinator.resolvePermittedLocalPlayback(context, song, song.mediaUri))
+        } finally {
+            lease.close()
+        }
+
+        assertEquals(currentAudioUri.toString(), coordinator.getLocalPlaybackUri(context, song))
+    }
+
+    @Test
+    fun `a pending document cannot borrow completion from an unreadable published copy`() = runBlocking {
+        val song = scannedSong(explicit = false)
+        indexExternalAudio(listOf(storedAudio(audioUri), storedAudio(pendingAudioUri)))
+        externalAudioFailure = IllegalStateException("published copy unavailable")
+
+        val result = coordinator.resolvePermittedLocalPlayback(context, song, pendingAudioUri.toString())
+
+        assertEquals(
+            LocalPlaybackReferenceResolution.TemporarilyUnavailable(ManagedDownloadReferenceLookup.Result.Present),
+            result
+        )
+    }
+
+    @Test
+    fun `an indexed document with revoked access stays temporarily unavailable before catalog publication`() = runBlocking {
+        val song = scannedSong(explicit = false)
+        indexExternalAudio(listOf(storedAudio(audioUri)))
+        externalReadGranted = false
+
+        val result = coordinator.resolveIndexedLocalPlaybackReference(context, song)
+
+        assertTrue(result is LocalPlaybackReferenceResolution.TemporarilyUnavailable)
+        assertTrue((result as LocalPlaybackReferenceResolution.TemporarilyUnavailable).evidence is
+            ManagedDownloadReferenceLookup.Result.PermissionLost)
+    }
+
+    @Test
     fun `managed current root reference still waits behind the directory mutation fence`() = runBlocking {
         val scanned = scannedSong(explicit = false)
         val currentReference = currentAudioUri.toString()
@@ -836,17 +973,29 @@ class AudioDownloadExternalScannedPlaybackTest {
     }
 
     private fun rememberCurrentBridge(song: SongItem, uri: Uri = currentAudioUri) {
-        val reference = uri.toString()
-        completedReferences.rememberCompletedAudioReference(
-            song,
-            StoredEntry(
-                name = DocumentsContract.getDocumentId(uri).substringAfterLast('/'),
-                reference = reference,
-                mediaUri = reference,
-                localFilePath = null,
-                sizeBytes = audio.length(),
-                lastModifiedMs = 1_000L
-            )
+        completedReferences.rememberCompletedAudioReference(song, storedAudio(uri))
+    }
+
+    private fun storedAudio(uri: Uri) = StoredEntry(
+        name = DocumentsContract.getDocumentId(uri).substringAfterLast('/'),
+        reference = uri.toString(),
+        mediaUri = uri.toString(),
+        localFilePath = null,
+        sizeBytes = audio.length(),
+        lastModifiedMs = 1_000L
+    )
+
+    private fun indexExternalAudio(entries: List<StoredEntry>) {
+        ManagedDownloadStorage.settingsForTest().updateDirectoryUri(externalRoot.toString())
+        val snapshot = ManagedDownloadSnapshotIndex.compose(
+            audioEntries = entries,
+            metadataEntries = emptyList(),
+            metadataByAudioName = emptyMap(),
+            coverEntries = emptyList(),
+            lyricEntries = emptyList()
+        )
+        ManagedDownloadStorage.snapshotCacheStoreForTest().putSnapshot(
+            context, ManagedDownloadStorage.currentSnapshotCacheKey(context), snapshot
         )
     }
 

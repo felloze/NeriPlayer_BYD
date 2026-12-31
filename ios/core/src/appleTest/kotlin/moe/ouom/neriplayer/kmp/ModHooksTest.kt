@@ -75,6 +75,23 @@ internal class ModHooksTest : ModPlayerCase() {
         until("the chosen song is next") { queue == listOf("甲", "丙", "乙") }
     }
 
+    /** 不喜欢的排进去也会被跳过，所以不插队。模组看到的下一首也是真的会放的那首 */
+    @Test
+    fun aDislikedSongAModChoosesStaysWhereItIs() = withPlayer {
+        core.dislikes.toggle(file("乙"))
+        val id = install(
+            script(
+                "next", listOf("playback.modify", "player.read"),
+                "neri.hook('player.beforeNext', async ({ next }) => { console.log('next ' + next?.title); return (await neri.player.queue()).items[1] })"
+            ), "playback.modify", "player.read"
+        )
+        delay(300)
+        play("甲", "乙", "丙", "丁")
+        until("the mod is asked") { "next 丙" in said(id) }
+        delay(300)
+        assertEquals(listOf("甲", "乙", "丙", "丁"), queue)
+    }
+
     @Test
     fun aModHearsWhatThePlayerDoes() = withPlayer {
         val id = install(
@@ -144,7 +161,7 @@ internal class ModHooksTest : ModPlayerCase() {
         until("lyrics are wanted") { wanted }
         play("甲")
         playing("甲")
-        val lyrics = core.lyrics.load(file("甲"), "[00:01.00]一行\n[00:05.00]二行")
+        val lyrics = core.lyrics.load(file("甲"), LyricTexts("[00:01.00]一行\n[00:05.00]二行"))
         core.mods.lines.show(file("甲"), lyrics, 500)
         until("nothing is sung yet") { said(id).any { it.startsWith("-1") } }
         withContext(main) { core.player.seekTo(700) }
@@ -160,7 +177,7 @@ internal class ModHooksTest : ModPlayerCase() {
     @Test
     fun aModChangesTheLyricsThatAreShownButNotTheSavedOnes() = withPlayer {
         val song = file("甲")
-        val text = "[00:01.00]作词 某人\n[00:02.00]第一行\n[00:03.00]第二行"
+        val text = LyricTexts("[00:01.00]作词 某人\n[00:02.00]第一行\n[00:03.00]第二行")
         val untouched = core.lyrics.load(song, text)
         val id = install(
             script(

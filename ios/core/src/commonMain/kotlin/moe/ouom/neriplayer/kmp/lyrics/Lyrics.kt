@@ -51,6 +51,19 @@ data class Lyrics(
     val hasRomanized: Boolean get() = lines.any { it.romanized != null }
     val hasWordTiming: Boolean get() = lines.any { it.words.isNotEmpty() }
 
+    /** 每一行、每个字都早 [ms] 毫秒 */
+    internal fun earlier(ms: Long): Lyrics {
+        if (ms == 0L) return this
+        // 最后一行可能没有结束时间，那时是最大值
+        fun moved(time: Long) = if (time == Long.MAX_VALUE) time else (time - ms).coerceAtLeast(0)
+        return copy(lines = lines.map { line ->
+            line.copy(
+                startMs = moved(line.startMs), endMs = moved(line.endMs),
+                words = line.words.map { it.copy(startMs = moved(it.startMs), endMs = moved(it.endMs)) }
+            )
+        })
+    }
+
     companion object {
         val EMPTY = Lyrics()
     }
@@ -105,7 +118,7 @@ internal object LyricsAssembler {
         if (timestamp.containsMatchIn(text) || text.contains("<tt") || wordTimes.containsMatchIn(text)) {
             val source = parseNeteaseLyricsAuto(text)
             return assemble(
-                source, pairedByTime(translation?.let(::parseNeteaseLyricsAuto).orEmpty(), source),
+                source, translation?.takeIf(String::isNotBlank)?.let { translationsOf(it, source, durationMs) }.orEmpty(),
                 reading?.let { readingsOf(it, source) } ?: pairedByTime(parseEmbeddedPhoneticLyrics(text), source)
             )
         }
@@ -113,7 +126,16 @@ internal object LyricsAssembler {
         // 原文也没有时间，用行号代替。均分出来的时间不能用，不知道歌有多长时它们全是零
         val numbered = lines.mapIndexed { index, line -> line.copy(startTimeMs = index.toLong(), endTimeMs = index + 1L) }
         val readings = reading?.let { pairPlainPhonetic(it, numbered) }.orEmpty().toMap()
-        return Lyrics(lines.mapIndexed { index, line -> line.toLine(null, readings[index]) }, isSynced = false)
+        // 译文也只能一行对一行，行数对不上就不知道是哪一句的
+        val translations = translation?.takeIf(String::isNotBlank)?.let { text -> parseNeteaseLyricsAuto(text).ifEmpty { convertPlainLyricsToEntries(text, durationMs) } }?.takeIf { it.size == lines.size }.orEmpty()
+        return Lyrics(lines.mapIndexed { index, line -> line.toLine(translations.getOrNull(index)?.text, readings[index]) }, isSynced = false)
+    }
+
+    /** 译文没写时间的话只能一行对一行，行数对不上就不知道是哪一句的 */
+    private fun translationsOf(text: String, source: List<LyricEntry>, durationMs: Long): Map<Int, String> {
+        val timed = parseNeteaseLyricsAuto(text)
+        if (timed.isNotEmpty()) return pairedByTime(timed, source)
+        return convertPlainLyricsToEntries(text, durationMs).takeIf { it.size == source.size }.orEmpty().withIndex().associate { (index, line) -> index to line.text }
     }
 
     /** 网上的罗马音常常只有文字，和安卓一样按元音找到原文的那一行 */

@@ -32,7 +32,7 @@ Thank you for contributing to NeriPlayer. This document describes the current An
 | [Contribution guide](CONTRIBUTING_EN.md) | For developers: module boundaries, extension paths, tests, PR requirements. |
 | [Kotlin helpers](docs/kotlin-helpers_EN.md) | Usage and boundaries of helpers for request generations, units, player reads, and coroutine results. |
 | [Music server API](docs/music-server-api.md) | **Preview feature, not sufficiently tested.** HTTP endpoints, authentication, source identity, and cache contracts (Chinese). |
-| [Heartbeat dislike list](docs/heartbeat-dislike-management_EN.md) | Data contract, matching, expiry and purge, sync and backup boundaries of the dislike list. |
+| [Dislike list](docs/heartbeat-dislike-management_EN.md) | Data contract, matching, expiry and purge, sync and backup boundaries of the dislike list. |
 | [Quality gates](tools_pub/quality/README_EN.md) | Scope, commands, and verification limits of the CRAP, source ownership, and dependency checks. |
 | [Native source licensing](modules/native/src/main/cpp/README.md) | Alternative-license scope of NeriPlayer-owned native source, third-party exclusions, and the dual-license statement for external contributions. |
 | [Native USB host gate](modules/native/src/main/cpp/tests/usb/config/host-gate-contract.md) | USB host gate, CI coverage, and real-device verification boundary. |
@@ -52,10 +52,10 @@ Documentation conventions:
 | --- | --- |
 | Android Studio | Latest stable version |
 | JDK | Compile target 17; Android 16 JVM tests in `:app` and `:playback:runtime` need 21 |
-| Kotlin | 2.4.10, JVM target 17 |
-| AGP | 9.4.1 |
-| Gradle | 9.6.1 |
-| compileSdk / targetSdk / minSdk | 37 / 36 / 28 |
+| Kotlin | 2.5.0, JVM target 17 |
+| AGP | 9.5.3 |
+| Gradle | 9.9.4 |
+| compileSdk / targetSdk / minSdk | 37.1 / 36 / 28 |
 | NDK | `27.0.12077973` |
 | CMake | `3.22.1`, set by the Android build script |
 | Node.js | 22, for Listen Together Worker checks |
@@ -420,7 +420,7 @@ Package-level calculation domains are isolated by the compiled-bytecode gate.
 
 - PCM channel balance, loudness normalization, and audio visualization live in `audio/processing` and `audio/reactive`. `audio/processing` depends only on `media3.common`; the per-track loudness cache, ReplayGain / R128 tag reading, and the `AudioSink` wrapper that reads the tags live in `audio/loudness` of `:playback:runtime`. The cache stores measurements keyed by stable track identity plus the actual playing source, not gains, so old entries follow later changes to the boost limit or source offsets.
 - `runtime/stats`, `runtime/progress`, `runtime/transport`, and `runtime/quality` handle stat collection, playback progress, transport, and quality control. The host provides side effects through the matching Ports.
-- Playback commands and song startup live in `playback/start/PlaybackStartCommands.kt` and `playback/start/SongPlaybackStart.kt`. Transport and queue advancement live in `playback/PlaybackTransport.kt` and `playback/PlaybackQueueNavigation.kt`.
+- Playback commands and song startup live in `playback/start/PlaybackStartCommands.kt` and `playback/start/SongPlaybackStart.kt`. A start is split into one small class per stage in `playback/start/stage/`, and `SongPlaybackStart` only keeps their order: put new behavior into the stage it belongs to instead of adding constructor parameters to `SongPlaybackStart`. Transport and queue advancement live in `playback/PlaybackTransport.kt` and `playback/PlaybackQueueNavigation.kt`.
 
 **Queue state (`queue/state` and `queue/policy` in `:playback:logic`)**
 
@@ -599,7 +599,7 @@ Package-level calculation domains are isolated by the compiled-bytecode gate.
 - The `RuntimeShader` fluid / audio-reactive background and advanced blur are enabled on Android 13+ only. Cover blur supports Android 9+, so keep the fallback path for older versions when changing animations.
 - Phonetic lyrics come from platform-provided phonetic lyrics or the phonetic field of embedded word-level lyrics. Without phonetic data, nothing is synthesized and no empty second line is shown.
 - Lyric sharing sends lyric card files from the cache directory through `FileProvider`. These files are cleanable cache, not user downloads.
-- The Lyricon / SuperLyric position feed pushes every 200 ms on its own, anchored to elapsed realtime.
+- The Lyricon position feed pushes every 200 ms on its own, anchored to elapsed realtime. A SuperLyric 4.x module receives the whole song once and follows the media session itself; a 3.x module gets one line at a time from the same feed.
 - When changing the player progress interval, check foreground / background lyric timing and SuperLyric alignment.
 
 #### Playback fallback and cache
@@ -951,7 +951,7 @@ Verification commands:
 #### 15. Modify home-screen widgets, launcher shortcuts, or global feedback
 
 1. The widget entry is `widget/PlaybackWidgetProviders.kt`, and state and color extraction are in `PlaybackWidgetState.kt` and `PlaybackWidgetVisuals.kt`.
-2. RemoteViews layouts have regular and API 31 resources. When changing visuals, clipping, or preview images, check that `layout/`, `layout-v31/`, `xml/`, and `xml-v31/` stay consistent. Gate Android 12 features such as size-mapped RemoteViews, `setViewLayoutWidth/Height`, `setAlpha`, and `setColorStateList` behind `usesResponsivePlaybackWidgetRemoteViews()`, so Honor launchers fall back to a single RemoteViews.
+2. RemoteViews layouts have regular and API 31 resources. When changing visuals, clipping, or preview images, check that `layout/`, `layout-v31/`, `xml/`, and `xml-v31/` stay consistent. Gate Android 12 features such as size-mapped RemoteViews, `setViewLayoutWidth/Height`, `setAlpha`, and `setColorStateList` behind `usesResponsivePlaybackWidgetRemoteViews()`, so Honor launchers fall back to a single RemoteViews. Honor launchers on Android 12 and older use `layout/widget_playback_4x2*_basic.xml` instead, which is also the initial layout of the 4x2 widget. Change both copies when changing how the 4x2 widget looks, and do not reference `@android:dimen` or new theme attributes directly in a layout.
 3. Playback actions end up in `AudioPlayerService`. A new action needs a check of foreground-service start policy, MediaSession state refresh, and feedback when there is no song or it is buffering.
 4. Launcher shortcuts are mapped by `navigation/LauncherShortcuts.kt`. When adding one, update `res/xml/shortcuts.xml`, localized strings, and `LauncherShortcutsTest`.
 5. Global Snackbars go through `AppFeedback` / `ViewSnackbar`. Pages do not each hold a SnackbarHost that cannot show across overlays.
@@ -1010,7 +1010,7 @@ Automatic CI:
 - Candidate APKs build in parallel with tests. All three Native USB host profiles and DSP checks with and without ASan/UBSan run before packaging.
 - Final publication waits for the JVM, lint, Worker, and emulator jobs, then verifies candidate artifact identity and test reports. Shard zero validates library routes against actual sources under `modules/**/src/androidTest/{java,kotlin}`, then independently discovers all non-manual app and library tests; the union of executed cases must match that inventory exactly. A new instrumented library fails when unregistered or omitted from the lane; `baselineprofile` is a separate performance collection target.
 - Inventory discovery batches the app and all selected library connected tasks into one Gradle invocation with `log=true` and `--no-parallel`, using the same emulator serially. It clears all target reports first and archives them together. Every module must produce a nonempty report; successful discovery removes those reports so they cannot count as executed tests.
-- Separate compatibility jobs execute the legacy WAL frozen fallback case on an API 34 phone and the first-start layout case on an API 35 tablet. Both lanes use `log=false` and require exactly the target case to pass; skipped cases and unmet assumptions fail. Their reports stay outside the regular shard union and receive a separate check in the final aggregate gate.
+- Separate compatibility jobs start the app, open the main pages, play a local song and upgrade old databases on an API 28 phone, execute the legacy WAL frozen fallback case on an API 34 phone, and the first-start layout case on an API 35 tablet. All three lanes use `log=false` and require exactly the target cases to pass; skipped cases and unmet assumptions fail. Their reports stay outside the regular shard union and receive a separate check in the final aggregate gate.
 
 Manual Release:
 
@@ -1024,7 +1024,7 @@ Manual Release:
 
 Extra verification:
 
-- Older Android versions such as API 28, other tablet scenarios, and real DACs need additional verification according to change risk. Regular emulator shards use an API 35 phone configuration; the compatibility jobs cover only the two targeted regressions above.
+- API 29 to 33, other tablet scenarios, and real DACs need additional verification according to change risk. Regular emulator shards use an API 35 phone configuration; the compatibility jobs cover only the targeted cases above.
 - The independent Native CI four-ABI Debug build is outside the main CI aggregate dependency graph. Main CI normally packages arm64 Release, while manual/Nightly releases build and verify Release APKs for all four ABIs.
 - Real hardware is not a prerequisite for every release.
 

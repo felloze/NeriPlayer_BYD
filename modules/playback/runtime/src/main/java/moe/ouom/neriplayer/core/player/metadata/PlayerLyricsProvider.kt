@@ -1,5 +1,6 @@
 package moe.ouom.neriplayer.core.player.metadata
 
+import moe.ouom.neriplayer.data.model.extension.SongLabels
 import moe.ouom.neriplayer.data.model.extension.isExternalCatalogSong
 import moe.ouom.neriplayer.data.model.server.isServerRadio
 
@@ -55,9 +56,11 @@ import moe.ouom.neriplayer.platform.netease.api.client.NeteaseClient
 import moe.ouom.neriplayer.platform.bilibili.api.client.BiliClient
 import moe.ouom.neriplayer.platform.bilibili.lyrics.BiliSubtitleLyrics
 import moe.ouom.neriplayer.platform.bilibili.lyrics.BiliSubtitleLyricsLoader
+import moe.ouom.neriplayer.platform.bilibili.lyrics.BiliSubtitleTracks
+import moe.ouom.neriplayer.platform.bilibili.playback.resolver.BiliPartLookup
 import moe.ouom.neriplayer.platform.bilibili.playback.resolver.biliAvidOrNull
-import moe.ouom.neriplayer.platform.bilibili.playback.resolver.biliBvidOrNull
 import moe.ouom.neriplayer.platform.bilibili.playback.resolver.biliCidOrNull
+import moe.ouom.neriplayer.platform.bilibili.playback.resolver.biliPartLookupOrNull
 import moe.ouom.neriplayer.data.model.music.MusicPlatform
 import moe.ouom.neriplayer.platform.youtube.api.client.YouTubeMusicClient
 import moe.ouom.neriplayer.core.player.host.PlayerDependencies
@@ -320,12 +323,13 @@ object PlayerLyricsProvider {
     // 记录原文来自 CC 字幕的歌曲，翻译行只在原文确实来自 CC 时加载
     private val biliCcOriginalSongs = androidx.collection.LruCache<String, Boolean>(32)
 
-    // 搜索与列表歌曲常缺少 cid, 记录 avid/bvid 对应的分 P, 让字幕缓存可以复用
-    private val biliResolvedCidCache = androidx.collection.LruCache<String, Long>(64)
+    // 搜索与列表歌曲常缺少 cid, 记录音频解析会为它选中的分 P, 让字幕缓存可以复用
+    private val biliResolvedCidCache = androidx.collection.LruCache<BiliPartLookup, Long>(64)
 
     private val neteaseRefreshInFlight = ConcurrentHashMap.newKeySet<Long>()
     private val neteaseColdLoadLocks = ConcurrentHashMap<Long, Mutex>()
     private val neteaseLyricFiles = NeteaseLyricFiles()
+    private val neteaseLyricChecks = NeteaseLyricChecks()
     private val lyricsCacheGeneration = AtomicLong(0L)
     private val lyricsCacheStateLock = ReentrantReadWriteLock()
 
@@ -342,6 +346,7 @@ object PlayerLyricsProvider {
             biliCcOriginalSongs.evictAll()
             biliResolvedCidCache.evictAll()
             lyricsCacheGeneration.incrementAndGet()
+            neteaseLyricChecks.clear()
             amllLyricsCache.clear()
             preferredLyricSourceCache.evictAll()
             clearServerLyricsCache()
@@ -359,6 +364,7 @@ object PlayerLyricsProvider {
             biliCcOriginalSongs.evictAll()
             biliResolvedCidCache.evictAll()
             lyricsCacheGeneration.incrementAndGet()
+            neteaseLyricChecks.clear()
             amllLyricsCache.clear()
             preferredLyricSourceCache.evictAll()
             clearServerLyricsCache()
@@ -373,6 +379,7 @@ object PlayerLyricsProvider {
     fun clearPersistentLyricCache(application: Application) {
         withLyricsCacheWriteLock {
             lyricsCacheGeneration.incrementAndGet()
+            neteaseLyricChecks.clear()
             biliCcOriginalSongs.evictAll()
             biliResolvedCidCache.evictAll()
             biliSubtitleLyricsCache.evictAll()
@@ -547,12 +554,16 @@ object PlayerLyricsProvider {
 
                 val generation = currentLyricsCacheGeneration()
                 val entry = buildNeteaseLyricsCacheEntry(loader(songId))
-                writeNeteaseLyricsEntryIfCurrent(
-                    songId = songId,
-                    cache = neteaseLyricsCache,
-                    entry = entry,
-                    expectedGeneration = generation
-                )
+                if (
+                    writeNeteaseLyricsEntryIfCurrent(
+                        songId = songId,
+                        cache = neteaseLyricsCache,
+                        entry = entry,
+                        expectedGeneration = generation
+                    )
+                ) {
+                    neteaseLyricChecks.record(songId)
+                }
                 entry
             }
         } finally {
@@ -568,7 +579,7 @@ object PlayerLyricsProvider {
         cache: NeteaseLyricsCacheStore,
         loader: suspend (Long) -> String
     ) {
-        if (!PlayerDependencies.isInitialized()) {
+        if (!PlayerDependencies.isInitialized() || neteaseLyricChecks.isRecent(songId)) {
             return
         }
         if (!neteaseRefreshInFlight.add(songId)) {
@@ -578,22 +589,21 @@ object PlayerLyricsProvider {
         PlayerDependencies.launchBackgroundIo {
             try {
                 val refreshed = buildNeteaseLyricsCacheEntry(loader(songId))
-                if (
-                    !sameNeteaseLyrics(cached, refreshed)
+                if (sameNeteaseLyrics(cached, refreshed)) {
+                    if (isNeteaseLyricReply(refreshed.rawResponse)) neteaseLyricChecks.record(songId)
+                } else if (
+                    writeNeteaseLyricsEntryIfCurrent(
+                        songId = songId,
+                        cache = cache,
+                        entry = refreshed,
+                        expectedGeneration = generation
+                    )
                 ) {
-                    if (
-                        writeNeteaseLyricsEntryIfCurrent(
-                            songId = songId,
-                            cache = cache,
-                            entry = refreshed,
-                            expectedGeneration = generation
-                        )
-                    ) {
-                        NPLogger.d(
-                            "NERI-PlayerManager",
-                            "Updated NetEase lyric cache for songId=$songId"
-                        )
-                    }
+                    neteaseLyricChecks.record(songId)
+                    NPLogger.d(
+                        "NERI-PlayerManager",
+                        "Updated NetEase lyric cache for songId=$songId"
+                    )
                 }
             } catch (error: CancellationException) {
                 throw error
@@ -1115,7 +1125,7 @@ object PlayerLyricsProvider {
     ): List<LyricEntry> {
         val isBiliSong = isBiliSubtitleSource(song, biliSourceTag)
         val cacheGeneration = currentLyricsCacheGeneration()
-        var biliCcLyricsLoaded = false
+        var biliSubtitles: BiliSubtitleLyrics? = null
         val lyrics = withContext(Dispatchers.IO) {
             parseConfirmedUserLyricEntries(song, song.matchedLyric)?.let { return@withContext it }
             tryGetPreferredLyricSourceResult(
@@ -1235,7 +1245,7 @@ object PlayerLyricsProvider {
                             biliClient = biliClient,
                             options = biliSubtitleOptions
                         )
-                        biliCcLyricsLoaded = subtitleLyrics.lyrics.isNotEmpty()
+                        biliSubtitles = subtitleLyrics
                         subtitleLyrics.lyrics
                     } else {
                         emptyList()
@@ -1248,7 +1258,7 @@ object PlayerLyricsProvider {
                 else -> getNeteaseLyrics(song.id, neteaseClient, neteaseLyricsCache)
             }
 
-            if (biliCcLyricsLoaded ||
+            if (biliSubtitles?.lyrics?.isNotEmpty() == true ||
                 !preferWordTimedLyrics ||
                 platformLyrics.hasWordTimedEntries() ||
                 !amllLyricsEnabled
@@ -1263,20 +1273,33 @@ object PlayerLyricsProvider {
                 ).ifEmpty { platformLyrics }
             }
         }
-        // 新原文确认后才切换来源, 并发读取仍使用已经发布的原文来源
-        if (isBiliSong) {
-            withLyricsCacheWriteLock {
-                // 清缓存之前发起的请求不能覆盖之后已经发布的来源
-                if (lyricsCacheGeneration.get() == cacheGeneration) {
-                    markBiliCcOriginal(song, fromCc = biliCcLyricsLoaded)
-                }
-            }
-        }
+        if (isBiliSong) publishBiliOriginalSource(song, cacheGeneration, biliSubtitles, lyrics)
         return lyrics
     }
 
     /**
-     * 用 B 站 CC 字幕充当歌词，读不到字幕时返回空结果，保持原有的无歌词表现。
+     * 新原文确认后才切换来源, 并发读取仍使用已经发布的原文来源。
+     * [subtitles] 为 null 表示这次没有读 CC 字幕, 原文由别的来源决定
+     */
+    internal fun publishBiliOriginalSource(
+        song: SongItem,
+        cacheGeneration: Long,
+        subtitles: BiliSubtitleLyrics?,
+        lyrics: List<LyricEntry>
+    ) {
+        if (subtitles?.reusedAfterFailure == true) return
+        // 字幕没读到、也没有别的歌词顶上, 其他界面正在显示的 CC 歌词仍然有效
+        if (subtitles != null && lyrics.isEmpty() && !subtitles.confirmedAbsent) return
+        withLyricsCacheWriteLock {
+            // 清缓存之前发起的请求不能覆盖之后已经发布的来源
+            if (lyricsCacheGeneration.get() == cacheGeneration) {
+                markBiliCcOriginal(song, fromCc = subtitles?.lyrics?.isNotEmpty() == true)
+            }
+        }
+    }
+
+    /**
+     * 用 B 站 CC 字幕充当歌词。读取失败时沿用其他界面刚发布的字幕，都没有时返回空结果，保持原有的无歌词表现。
      */
     internal suspend fun loadBiliSubtitleLyrics(
         song: SongItem,
@@ -1285,16 +1308,17 @@ object PlayerLyricsProvider {
     ): BiliSubtitleLyrics {
         if (!options.enabled) return BiliSubtitleLyrics()
         val cacheGeneration = currentLyricsCacheGeneration()
-        val cacheKeyBase = biliSubtitleLyricsCacheKey(song, cid = null)
-        val cacheKey = cacheKeyBase?.let {
-            "$it|${options.preferredLanguage}|${options.aiSubtitleAllowed}"
+        val cacheKey = { cid: Long? ->
+            biliSubtitleLyricsCacheKey(song, cid)?.let { "$it|${options.preferredLanguage}|${options.aiSubtitleAllowed}" }
         }
-        cacheKey?.let { key ->
+        cacheKey(null)?.let { key ->
             biliSubtitleLyricsCache.get(key)?.let { return it }
         }
+        // 等待请求时模组可能又改了名，查到的分 P 只能记在查它用的歌名下
+        val played = songAsPlayed(song)
         val loaded = try {
             val subtitles = BiliSubtitleLyricsLoader.load(
-                song = song,
+                song = played,
                 client = biliClient,
                 preferredLanguage = options.preferredLanguage,
                 aiSubtitleAllowed = options.aiSubtitleAllowed
@@ -1311,20 +1335,24 @@ object PlayerLyricsProvider {
             if (lyricsCacheGeneration.get() != cacheGeneration) return@withLyricsCacheWriteLock
             val resolvedCid = loaded.cid
             if (resolvedCid != null) {
-                biliSongLookupKey(song)?.let { key -> biliResolvedCidCache.put(key, resolvedCid) }
+                played.biliPartLookupOrNull()?.let { lookup -> biliResolvedCidCache.put(lookup, resolvedCid) }
             }
             // 首选轨道失败时结果是后备轨道, 不做缓存, 下次仍然重试首选轨道
             if (loaded.preferredTrackMatched &&
                 loaded.translationComplete &&
                 (loaded.lyrics.isNotEmpty() || loaded.translatedLyrics.isNotEmpty())
             ) {
-                val resolvedKey = biliSubtitleLyricsCacheKey(song, cid = loaded.cid)
-                    ?.let { "$it|${options.preferredLanguage}|${options.aiSubtitleAllowed}" }
-                resolvedKey?.let { key -> biliSubtitleLyricsCache.put(key, loaded) }
+                cacheKey(loaded.cid)?.let { key -> biliSubtitleLyricsCache.put(key, loaded) }
             }
         }
-        return loaded
+        if (loaded.lyrics.isNotEmpty() || loaded.confirmedAbsent || !isBiliCcOriginal(song)) return loaded
+        // 等待期间其他界面可能已经读到同一份字幕; 原文已被别的来源接管时不能再把它找回来
+        return cacheKey(null)?.let(biliSubtitleLyricsCache::get)?.copy(reusedAfterFailure = true) ?: loaded
     }
+
+    /** 正在放的那个分 P 有哪些字幕可选 */
+    suspend fun loadBiliSubtitleTracks(song: SongItem, biliClient: BiliClient): BiliSubtitleTracks =
+        BiliSubtitleLyricsLoader.loadTracks(songAsPlayed(song), biliClient)
 
     /** 记录当前歌曲的原文是否由 CC 字幕提供，供翻译行判断来源 */
     internal fun markBiliCcOriginal(song: SongItem, fromCc: Boolean) {
@@ -1354,17 +1382,15 @@ object PlayerLyricsProvider {
 
     private fun biliSubtitleLyricsCacheKey(song: SongItem, cid: Long?): String? {
         val avid = song.biliAvidOrNull() ?: return null
-        val lookupKey = biliSongLookupKey(song)
         val resolvedCid = cid
             ?: song.biliCidOrNull()
-            ?: (lookupKey?.let { biliResolvedCidCache.get(it) })
+            ?: songAsPlayed(song).biliPartLookupOrNull()?.let { biliResolvedCidCache.get(it) }
             ?: return null
         return "$avid:$resolvedCid"
     }
 
-    private fun biliSongLookupKey(song: SongItem): String? =
-        song.biliAvidOrNull()?.let { "a:$it" }
-            ?: song.biliBvidOrNull()?.let { "b:$it" }
+    /** 模组在开播后才改显示的歌名，音频仍是按原名选的分 P，找字幕也要用原名 */
+    private fun songAsPlayed(song: SongItem): SongItem = SongLabels.original(song)
 
     private fun preferredLyricSourceCacheKey(
         song: SongItem,

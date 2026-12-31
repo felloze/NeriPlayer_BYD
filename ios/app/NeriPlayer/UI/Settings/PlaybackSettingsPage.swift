@@ -18,6 +18,9 @@ struct PlaybackSettingsPage: View {
                 Toggle("自动跳过标注的片段", isOn: $settings.playback.skipsSegments)
             } header: { Text("哔哩哔哩") } footer: { Text("片头、片尾、赞助和非音乐内容由网友在 BilibiliSponsorBlock 标注。查询时只发送视频编号的一小段校验码。") }
             Section {
+                Toggle("播放时跳过不喜欢的歌", isOn: $settings.playback.skipsDisliked)
+            } footer: { Text("私人漫游不放名单里的歌，歌单播放轮到时跳过。自己点的歌照常播放。") }
+            Section {
                 Toggle("保留上次播放进度", isOn: $settings.playback.keepsPosition)
                 Toggle("保留循环和随机", isOn: $settings.playback.keepsMode)
             } header: { Text("重新打开以后") } footer: { Text("关掉的话，每次打开应用都从这首歌的开头放，或者回到顺序播放。") }
@@ -96,13 +99,14 @@ struct ReportingPage: View {
     var body: some View {
         @Bindable var settings = app.settings
         Form {
-            section("同步到网易云音乐", isOn: $settings.playback.reportsNetease, isAvailable: app.accounts.netease != nil,
-                    note: "一首歌听满 30 秒或播完后，计入网易云的听歌记录与听歌排行。", missing: "登录对应平台后才能开启", action: "登录") { login = .netease }
-            section("同步到哔哩哔哩", isOn: $settings.playback.reportsBilibili, isAvailable: app.accounts.bilibili != nil,
-                    note: "播放视频时上报观看进度，计入哔哩哔哩历史记录；账号暂停了历史记录时不会生效。", missing: "登录对应平台后才能开启", action: "登录") { login = .bilibili }
+            section("同步到网易云音乐", isOn: $settings.playback.reportsNetease, isAvailable: app.accounts.netease?.isExpired == false, isExpired: app.accounts.netease?.isExpired == true,
+                    note: "一首歌听满 30 秒或播完后，计入网易云的听歌记录与听歌排行。", missing: missing(app.accounts.netease), action: "登录") { login = .netease }
+            section("同步到哔哩哔哩", isOn: $settings.playback.reportsBilibili, isAvailable: app.accounts.bilibili?.isExpired == false, isExpired: app.accounts.bilibili?.isExpired == true,
+                    note: "播放视频时上报观看进度，计入哔哩哔哩历史记录；账号暂停了历史记录时不会生效。", missing: missing(app.accounts.bilibili), action: "登录") { login = .bilibili }
             section("同步到音乐服务器", isOn: $settings.playback.reportsServers, isAvailable: !app.accounts.servers.isEmpty,
                     note: "一首歌听满 30 秒或播完后，计入音乐服务器的最近播放与常听排行。", missing: "添加音乐服务器后才能开启", action: "添加") { addsServer = true }
             if !app.accounts.servers.isEmpty { ServerLikesSection() }
+            // 登录过期了也要能改回“仅本地”，不然红心一直点不上
             if app.accounts.netease != nil { FavoriteSyncSection() }
             ForEach(app.mods.list, id: \.id) { ModSyncSection(mod: $0, isNamed: true) }
         }
@@ -114,16 +118,18 @@ struct ReportingPage: View {
         .sheet(isPresented: $addsServer) { ServerLoginView() }
     }
 
-    /// 还没登录时开关的位置换成登录，不留一个点不动的开关
-    private func section(_ title: LocalizedStringKey, isOn: Binding<Bool>, isAvailable: Bool, note: LocalizedStringKey, missing: LocalizedStringKey, action: LocalizedStringKey, connect: @escaping () -> Void) -> some View {
-        Section {
-            if isAvailable {
-                Toggle(title, isOn: isOn)
-            } else {
+    private func missing(_ account: AccountInfo?) -> LocalizedStringKey { account == nil ? "登录对应平台后才能开启" : "登录已失效，请重新登录" }
+
+    /// 还没登录时开关的位置换成登录，不留一个点不动的开关。登录过期了、原来又开着的还给一个，不用重新登录也能关掉
+    private func section(_ title: LocalizedStringKey, isOn: Binding<Bool>, isAvailable: Bool, isExpired: Bool = false, note: LocalizedStringKey, missing: LocalizedStringKey, action: LocalizedStringKey, connect: @escaping () -> Void) -> some View {
+        let canTurnOff = isExpired && isOn.wrappedValue
+        return Section {
+            if isAvailable || canTurnOff { Toggle(title, isOn: isOn) }
+            if !isAvailable {
                 Button(action: connect) {
-                    LabeledContent { Text(action).foregroundStyle(.tint) } label: { Text(title).foregroundStyle(Color.primary) }.contentShape(.rect)
+                    LabeledContent { Text(action).foregroundStyle(.tint) } label: { Text(canTurnOff ? missing : title).foregroundStyle(Color.primary) }.contentShape(.rect)
                 }
             }
-        } footer: { Text(isAvailable ? note : missing) }
+        } footer: { Text(isAvailable || canTurnOff ? note : missing) }
     }
 }

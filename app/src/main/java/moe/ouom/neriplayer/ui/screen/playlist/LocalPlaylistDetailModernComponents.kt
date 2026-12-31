@@ -7,6 +7,8 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.material.icons.filled.MoreHoriz
 import androidx.compose.material.icons.outlined.Checklist
+import moe.ouom.neriplayer.core.player.heartbeat.playAllStartIndex
+import moe.ouom.neriplayer.data.model.SongItem
 import moe.ouom.neriplayer.ui.component.overlay.DropdownMenu
 import moe.ouom.neriplayer.ui.component.overlay.DropdownMenuItem
 import androidx.compose.ui.semantics.Role
@@ -82,6 +84,8 @@ import androidx.media3.common.Player
 import moe.ouom.neriplayer.common.R as CoreCommonR
 import moe.ouom.neriplayer.R as AppR
 import moe.ouom.neriplayer.mod.manifest.ModSubject
+import moe.ouom.neriplayer.ui.component.song.PlayingRowInset
+import moe.ouom.neriplayer.ui.component.song.playingRowHighlight
 import moe.ouom.neriplayer.ui.effect.glass.AdvancedGlassRole
 import moe.ouom.neriplayer.ui.effect.glass.AdvancedGlassSurface
 import moe.ouom.neriplayer.ui.screen.mod.place.ModSubjectCards
@@ -146,6 +150,10 @@ internal fun resolvePlaylistPlaybackStartIndex(
     if (songCount <= 0) return -1
     return if (shuffleEnabled) randomIndex.coerceIn(0, songCount - 1) else 0
 }
+
+/** 整单播放从 [songs] 的哪一首开始，不喜欢的歌不当第一首 */
+internal fun resolvePlaylistPlaybackStartIndex(songs: List<SongItem>, shuffleEnabled: Boolean): Int =
+    if (songs.isEmpty()) -1 else playAllStartIndex(songs, shuffleEnabled)
 
 internal fun shouldEnableLocalPlaylistQuickExport(songCount: Int): Boolean {
     return songCount > 0
@@ -430,6 +438,9 @@ internal fun PlaylistModernListItemSurface(
     coverUrl: String?,
     offlineMode: Boolean,
     modifier: Modifier = Modifier,
+    /** 这一行的歌正在播放 */
+    current: Boolean = false,
+    highlightInset: Dp = PlayingRowInset,
     content: @Composable BoxScope.() -> Unit
 ) {
     val visualColors = rememberPlaylistHeroVisualColors(coverUrl, offlineMode)
@@ -442,7 +453,8 @@ internal fun PlaylistModernListItemSurface(
             Box(
                 modifier = Modifier
                     .widthIn(max = PlaylistWideContentMaxWidth)
-                    .fillMaxWidth(),
+                    .fillMaxWidth()
+                    .playingRowHighlight(current, visualColors.readableAccentTarget, highlightInset),
                 content = content
             )
         }

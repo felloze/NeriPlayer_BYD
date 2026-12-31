@@ -14,6 +14,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import moe.ouom.neriplayer.core.player.policy.progress.LONG_FORM_PLAYBACK_MIN_DURATION_MS
 import moe.ouom.neriplayer.core.player.policy.progress.resolveLongFormPlaybackPositionForPersistence
 import moe.ouom.neriplayer.core.player.policy.progress.resolveLongFormPlaybackResumePosition
@@ -52,7 +53,9 @@ data class PlayerState(
     /** 每次跳转加一。暂停时进度不会自己刷新，界面和锁屏靠它知道位置变了 */
     val seeks: Int = 0,
     /** 一起听时自己放不了这首，正在等房主的播放地址 */
-    val awaitsRoomStream: Boolean = false
+    val awaitsRoomStream: Boolean = false,
+    /** 切歌时要跳过的歌每变一次加一。队列没变，旁边是哪一首可能变了，界面靠它知道 */
+    val filterChanges: Int = 0
 ) {
     val song: Song? get() = queue.current
 
@@ -78,6 +81,9 @@ internal interface PlaybackJournal {
     suspend fun save(name: String, value: String?)
     suspend fun load(name: String): String?
 
+    /** 要么全写进去，要么都不写 */
+    suspend fun saveTogether(values: Map<String, String?>) = values.forEach { (name, value) -> save(name, value) }
+
     /** 长音频听到哪了，0 表示从头 */
     suspend fun rememberPosition(song: Song, positionMs: Long) = Unit
     suspend fun rememberedPosition(song: Song): Long = 0
@@ -98,6 +104,8 @@ class PlayerController internal constructor(
     private val plain: (Song) -> Song = { it },
     private val skips: SegmentSource = SegmentSource { _, _, _, _ -> emptyList() },
     private val watcher: PlaybackWatcher? = null,
+    /** 上千首的队列转成文字要几十毫秒，不能占着主线程 */
+    private val coder: CoroutineDispatcher = dispatcher,
     private val now: () -> Long = { Clock.System.now().toEpochMilliseconds() }
 ) : AudioEngineListener {
     private val scope = CoroutineScope(SupervisorJob() + dispatcher)
@@ -105,15 +113,28 @@ class PlayerController internal constructor(
     internal val state: StateFlow<PlayerState> = mutableState
 
     private var engine: AudioEngine? = null
-    internal var options = PlaybackOptions()
-        private set
+    private val mutableOptions = MutableStateFlow(PlaybackOptions())
+    internal val optionChanges: StateFlow<PlaybackOptions> = mutableOptions
+    internal val options: PlaybackOptions get() = mutableOptions.value
     private var nextToken = 1L
     private var loadedToken = NO_TOKEN
     private var enqueued: EngineItem? = null
     private var loadJob: Job? = null
     private var prefetchJob: Job? = null
+
+    /** [prefetchJob] 在准备哪一首 */
+    private var preparingKey: String? = null
     private var sleepJob: Job? = null
+    private var pausedByInterruption = false
     private var saveJob: Job? = null
+
+    private var spotJob: Job? = null
+
+    /** 库里存着的整个队列 */
+    private var savedQueue: PlayQueue? = null
+
+    /** 队列换过了，还没存进库里 */
+    private var isUnsaved = false
 
     /** 恢复上次会话后还没真正加载，第一次点播放时从这里开始 */
     private var resumeMs = 0L
@@ -131,6 +152,13 @@ class PlayerController internal constructor(
     private var reconnectJob: Job? = null
     private var recordedKey: String? = null
     private var playedMs = 0L
+
+    /** 说好了停在这里。声音可能还在淡出，这时歌正好放完也不能自己往下放 */
+    private var isHeld = false
+
+    /** 上次的队列还在，只是没读出来。这时不能拿别的歌把它盖掉 */
+    var hasUnreadSession = true
+        private set
 
     /** 还没写进数据库的收听时长，以及它属于哪首歌 */
     private var unsavedMs = 0f
@@ -162,7 +190,7 @@ class PlayerController internal constructor(
     val current: PlayerState get() = mutableState.value
 
     /** 队列由房间里的人一起定，不归这台设备自己 */
-    internal val isShared: Boolean get() = director != null || activeRoom != null
+    val isShared: Boolean get() = director != null || activeRoom != null
 
     private val starts = signal<QueueStart>()
     private val finishes = signal<FinishedPlay>()
@@ -179,12 +207,46 @@ class PlayerController internal constructor(
     /** 模组能不让放某一首 */
     internal var gate: PlaybackGate? = null
 
+    /** 切歌时跳过哪些歌 */
+    internal var filter: QueueFilter? = null
+
+    /** 队列是大家的时候，不能按一个人的名单跳 */
+    private fun skipsIn(queue: PlayQueue): QueueSkips = filter?.takeUnless { isShared }?.skipsIn(queue.songs) ?: NoSkips
+
+    /** 自动放下去的下一首，还不知道或者没有时是 null */
+    private val upcoming: Song? get() = current.queue.run { upcoming(skipsIn(this)) }
+
+    /** [queue] 里这首后面会放的那些，在队列里的位置 */
+    private fun ahead(queue: PlayQueue): Sequence<Int> = skipsIn(queue).let { isSkipped -> (queue.index + 1..queue.songs.lastIndex).asSequence().filterNot(isSkipped) }
+
+    internal fun remainingIn(queue: PlayQueue): Int = ahead(queue).count()
+
+    /** 这首后面还有几首心动推荐会放到 */
+    internal fun recommendedIn(queue: PlayQueue): Int = ahead(queue).takeWhile { queue.songs[it].key in queue.recommended }.count()
+
+    /** 这首后面接着会放的几首，不看循环 */
+    fun songsAhead(limit: Int): List<Song> = current.queue.let { queue -> ahead(queue).take(limit).map(queue.songs::get).toList() }
+
+    /** [queue] 里这首后面第一首会放的，不看循环。后面只剩要跳过的也是 null。会从后台线程调用 */
+    internal fun songAhead(queue: PlayQueue): Song? = ahead(queue).firstOrNull()?.let(queue.songs::get)
+
+    /** [queue] 放完这首会接着放哪一首，没有就是 null。会从后台线程调用 */
+    internal fun following(queue: PlayQueue): Song? = queue.takeIf { it.songs.size > 1 }?.run { advance(skipsIn(this)) }?.current
+
     /** 模组给正在放的和已经接好的下一首各选了什么音质，没有选过时是空的。只管那一首，断线重连还用它 */
     private var chosen: PlaybackOptions? = null
     private var chosenNext: PlaybackOptions? = null
 
     /** 这一轮连着被拦下的歌。随机播放会重新洗牌，所以记的是哪些歌，不是次数 */
     private val refused = HashSet<String>()
+
+    /** 引擎说正在出声。按了暂停以后声音还要淡出一会儿，比 [PlayerState.status] 晚变 */
+    internal val sounding: StateFlow<Boolean>
+        field = MutableStateFlow(false)
+
+    /** 来电和拔耳机的次数。本来就停着时 [pauses] 不会变，看这个才知道发生过 */
+    var disturbances = 0
+        private set
 
     fun attach(engine: AudioEngine) {
         this.engine = engine
@@ -195,8 +257,11 @@ class PlayerController internal constructor(
 
     // region 界面操作
 
-    /** [playlistId] 是这些歌所在的本地歌单，不是从本地歌单放的传 0；[source] 是平台上的那一页，没有就不传 */
-    /** [positionMs] 是第一首从哪里开始放，接着听别的设备上的列表时才有 */
+    /**
+     * [startIndex] 小于 0 表示没有点哪一首：从头放，随机时随便挑一首，都避开要跳过的歌。
+     * [playlistId] 是这些歌所在的本地歌单，不是从本地歌单放的传 0；[source] 是平台上的那一页，没有就不传。
+     * [positionMs] 是第一首从哪里开始放，接着听别的设备上的列表时才有
+     */
     fun play(songs: List<Song>, startIndex: Int, shuffle: Boolean, playlistId: Long = 0, source: CollectionRef? = null, positionMs: Long = 0) {
         val playable = songs.filter { it.blockedReason == null }
         if (playable.isEmpty()) return
@@ -212,9 +277,10 @@ class PlayerController internal constructor(
         songs: List<Song>, startIndex: Int, shuffle: Boolean, playlistId: Long, source: CollectionRef?, isFromMod: Boolean, positionMs: Long = 0
     ) {
         val base = if (shuffle) current.queue.copy(shuffled = true) else current.queue
-        val start = if (shuffle && startIndex < 0) songs.indices.randomOrNull() ?: 0 else startIndex.coerceAtLeast(0)
-        director?.let { return it.play(songs.map(dress), start, base.shuffled) }
-        val queue = base.replace(songs.map(dress), start, playlistId, source)
+        val shown = songs.map(dress)
+        val start = if (startIndex < 0) opening(shown, shuffle) else startIndex
+        director?.let { return it.play(shown, start, base.shuffled) }
+        val queue = base.replace(shown, start, playlistId, source)
         val song = queue.current ?: return
         if (!mayControl(song)) return
         forgetFailures()
@@ -223,8 +289,29 @@ class PlayerController internal constructor(
         persistQueue()
         start(positionMs, autoplay = true)
         tell(LocalAction.PLAY_LIST)
-        val plain = songs.map(dress).distinctBy { it.key }
+        if (startIndex < 0) notePassed(if (queue.shuffled) emptyList() else shown.take(start))
+        val plain = if (queue.shuffled) shown.distinctBy { it.key } else queue.songs
         starts.tryEmit(QueueStart(plain, plain.indexOfFirst { it.key == song.key }, isFromMod))
+    }
+
+    /** 播放整个列表时从哪一首开始 */
+    private fun opening(songs: List<Song>, shuffle: Boolean): Int {
+        val isSkipped = skipsIn(PlayQueue(songs))
+        if (!shuffle) return songs.indices.firstOrNull { !isSkipped(it) } ?: 0
+        // 要跳过的通常没几首，随手抽几次就能抽到，不用把上万首都判一遍。每首能放的机会一样
+        repeat(OPENING_TRIES) { songs.indices.random().let { if (!isSkipped(it)) return it } }
+        return songs.indices.filterNot(isSkipped).randomOrNull() ?: 0
+    }
+
+    /** 往前切完以后，说一声越过了哪些 */
+    private fun notePassed(passed: List<Song>) {
+        if (!isShared) filter?.onPassed(passed, current.song)
+    }
+
+    /** 放到这里停下了。紧跟着的那几首也轮到过，再往后的可能是绕了一圈才停下的，已经说过 */
+    private fun noteEnd() {
+        val passed = current.queue.run { skippedAhead(skipsIn(this)) }
+        if (passed.isNotEmpty()) filter?.onPassed(passed, playing = null)
     }
 
     /** 一起听的听众可能没有控制权；不在房间里时总是可以 */
@@ -265,8 +352,24 @@ class PlayerController internal constructor(
         tell(LocalAction.PLAY)
     }
 
-    /** 来电结束后系统让接着放 */
-    fun resumeAfterInterruption() = director?.recover() ?: resume()
+    /** 系统可能先停住引擎才通知来电，是否在播放由停住前的状态决定 */
+    fun beginInterruption(wasPlaying: Boolean) {
+        disturbances++
+        val shouldResume = pausedByInterruption || wasPlaying || director?.recoversWhenIdle == true
+        interruptPlayback(wasPlaying)
+        // 中断本身也会调用 pause，只有之后的暂停才应该取消恢复
+        pausedByInterruption = shouldResume
+    }
+
+    fun cancelInterruptionResume() {
+        pausedByInterruption = false
+    }
+
+    fun resumeAfterInterruption() {
+        if (!pausedByInterruption) return
+        cancelInterruptionResume()
+        director?.recover() ?: resume()
+    }
 
     private fun resumeNow() {
         val state = current
@@ -277,12 +380,19 @@ class PlayerController internal constructor(
         } else {
             // 整个列表放完后停在最后一首的开头，上一次播放已经收尾，再放算新的一次
             if (session == null) state.stream?.let { openSession(song, it, lastPositionMs) }
+            isHeld = false
             engine?.play()
             update { it.copy(status = PlaybackStatus.PLAYING) }
         }
     }
 
+    /** 按过几次暂停，来电、拔耳机和到点停的也算。先联网取歌再放的，取回来时要看看是不是已经不该响了 */
+    var pauses = 0
+        private set
+
     fun pause() {
+        pauses++
+        cancelInterruptionResume()
         director?.let { return it.pause() }
         if (!mayControl()) return
         pauseNow()
@@ -291,11 +401,12 @@ class PlayerController internal constructor(
 
     /** 定时、来电和拔耳机：这台设备一定要停。房主停了大家一起停，听众停了房间照常 */
     private fun pauseHere() {
-        director?.let { return it.interrupt() }
         val room = activeRoom
-        if (room == null || room.isController) return pause()
+        if (director == null && (room == null || room.isController)) return pause()
+        pauses++
+        director?.let { return it.interrupt() }
         pauseNow()
-        room.onSafetyPause()
+        room?.onSafetyPause()
     }
 
     private fun pauseNow() {
@@ -306,6 +417,7 @@ class PlayerController internal constructor(
             loadedToken = NO_TOKEN
         }
         stopWaitingForNetwork()
+        isHeld = true
         engine?.pause()
         if (state.song != null) update { it.copy(status = PlaybackStatus.PAUSED, awaitsRoomStream = false) }
         flushListening()
@@ -315,10 +427,12 @@ class PlayerController internal constructor(
 
     fun next() {
         director?.let { return it.step(1) }
-        val queue = current.queue.skipForward() ?: return
+        val before = current.queue
+        val queue = before.skipForward(skipsIn(before)) ?: return
         if (!mayControl(queue.current)) return
         forgetFailures()
         moveTo(queue, autoplay = true)
+        notePassed(queue.passedSince(before))
         tell(LocalAction.NEXT)
     }
 
@@ -328,17 +442,25 @@ class PlayerController internal constructor(
     /** 直接去上一首，不管这首放了多久。滑动和模组说的“上一首”是这个意思，和安卓一样 */
     fun stepBack() {
         director?.let { return it.step(-1) }
-        val queue = current.queue.skipBackward() ?: return
+        val queue = current.queue.run { skipBackward(skipsIn(this)) } ?: return
         if (!mayControl(queue.current)) return
         forgetFailures()
         moveTo(queue, autoplay = true)
+        notePassed(emptyList())
         tell(LocalAction.PREVIOUS)
+    }
+
+    /** 滑到旁边露出来的那一首，和 [songBeside] 是同一首 */
+    fun slide(distance: Int) {
+        val target = current.queue.run { indexBeside(distance, skipsIn(this)) } ?: return
+        if (isShared) jumpTo(target) else if (distance > 0) next() else stepBack()
     }
 
     fun jumpTo(index: Int) {
         director?.let { return if (index == current.queue.index) it.resume() else it.select(index) }
         val queue = current.queue.jumpTo(index) ?: return
-        if (queue.index == current.queue.index && loadedToken != NO_TOKEN) return resume()
+        // 刚打开应用时还没加载，点正在放的那首也是从上次的位置接着听
+        if (queue.index == current.queue.index) return resume()
         if (!mayControl(queue.current)) return
         forgetFailures()
         moveTo(queue, autoplay = true)
@@ -362,7 +484,10 @@ class PlayerController internal constructor(
     fun seekTo(positionMs: Long) {
         val song = current.song
         val by = director
-        if (by != null) by.seek(positionMs.coerceAtLeast(0)) else {
+        if (by != null) {
+            if (!by.canSeek) return
+            by.seek(positionMs.coerceAtLeast(0))
+        } else {
             if (!mayControl()) return
             seekNow(positionMs)
             tell(LocalAction.SEEK)
@@ -370,11 +495,14 @@ class PlayerController internal constructor(
         if (song != null) sought.tryEmit(UserSeek(song, positionMs.coerceAtLeast(0)))
     }
 
+    /** 现在能不能拖进度。房主不让听众控制时，拖了也不会动 */
+    val canSeek: Boolean get() = director?.canSeek ?: (activeRoom?.acceptsControl != false)
+
     /** 现在能不能换歌：队列里不止一首，房间也让换 */
     val canStep: Boolean get() = current.queue.songs.size > 1 && activeRoom?.acceptsControl != false
 
-    /** 和正在放的隔着 [distance] 首的那一首，正数往后。没有，或者要等重新洗牌才知道时是 null */
-    fun songBeside(distance: Int): Song? = current.queue.beside(distance)
+    /** 往后切 [distance] 次放的那一首，负数往前。没有，或者要等重新洗牌才知道时是 null */
+    fun songBeside(distance: Int): Song? = current.queue.run { indexBeside(distance, skipsIn(this))?.let(songs::getOrNull) }
 
     private fun seekNow(positionMs: Long) {
         val duration = current.durationMs
@@ -418,11 +546,17 @@ class PlayerController internal constructor(
         own?.let { it.queue = it.queue.withDetails(changed) }
         val queue = current.queue.withDetails(changed)
         if (queue === current.queue) return if (own != null) persistQueue() else Unit
+        val before = upcoming
         update { it.copy(queue = queue) }
         persistQueue()
+        // 歌手改了，要不要跳过可能跟着变
+        if (upcoming?.key != before?.key) aimAgain()
     }
 
     fun moveItem(from: Int, to: Int) = director?.move(from, to) ?: change { it.move(from, to) }
+
+    /** 撤销清空，[before] 是清空之前的样子 */
+    fun putBack(before: PlayQueue) = before.run { songs.drop(index + 1) }.let { gone -> director?.append(gone) ?: change { it.putBack(before) } }
 
     fun clearUpcoming() = director?.remove(current.queue.run { songs.drop(index + 1).mapTo(HashSet()) { it.key } }) ?: change { it.dropUpcoming() }
 
@@ -430,7 +564,7 @@ class PlayerController internal constructor(
         director?.let { return it.remove(setOf(key)) }
         val before = current
         if (before.song?.key != key) return change { it.remove(key) }
-        dropCurrent(before.queue.remove(key))
+        dropCurrent(before.queue.remove(key), following = before.queue.index)
     }
 
     /** 多选删除；正在放的也被删掉时接着放后面那首 */
@@ -439,14 +573,17 @@ class PlayerController internal constructor(
         val before = current
         val removed = keys.toSet()
         if (before.song?.key !in removed) return change { it.removeAll(removed) }
-        dropCurrent(before.queue.removeAll(removed))
+        dropCurrent(before.queue.removeAll(removed), following = before.queue.run { songs.take(index).count { it.key !in removed } })
     }
 
-    /** 正在放的那首被删掉了，[queue] 是删完之后的样子 */
-    private fun dropCurrent(queue: PlayQueue) {
+    /** 正在放的那首被删掉了，[left] 是删完之后的样子，原来排在它后面的歌现在从 [following] 开始 */
+    private fun dropCurrent(left: PlayQueue, following: Int) {
+        val queue = left.settled(skipsIn(left))
         if (queue.current == null) return clear()
         if (!mayControl(queue.current)) return
         moveTo(queue, autoplay = current.wantsToPlay)
+        // 后面的都要跳过，才会往前找
+        notePassed(queue.songs.take(if (queue.index >= following) queue.index else queue.songs.size).drop(following))
         tell(LocalAction.PLAY_LIST)
     }
 
@@ -461,6 +598,7 @@ class PlayerController internal constructor(
         // 房间里总得有歌在放，清空只能由离开房间来做
         director?.let { return it.remove(current.queue.songs.mapNotNullTo(HashSet()) { song -> song.key.takeIf { it != current.song?.key } }) }
         if (activeRoom != null) return change { it.keepOnlyCurrent() }
+        cancelInterruptionResume()
         stopWaitingForNetwork()
         leaveCurrent()
         loadJob?.cancel()
@@ -499,7 +637,7 @@ class PlayerController internal constructor(
     fun changeOptions(value: PlaybackOptions, reloadCurrent: Boolean) {
         val before = options
         if (before == value) return
-        options = value
+        mutableOptions.value = value
         // 用户自己换了音质就听用户的，模组选的不再算数。只是换了网络时不要求重新加载
         val playing = chosen ?: before
         if (reloadCurrent) chosen = null
@@ -507,7 +645,7 @@ class PlayerController internal constructor(
         if (before.skipsSegments != value.skipsSegments) loadSegments()
         if (before.sources == value.sources) return
         dropEnqueued()
-        val platform = current.song?.platform ?: return
+        val platform = soundPlatform ?: return
         if (reloadCurrent && loadedToken != NO_TOKEN && playing.quality(platform) != value.quality(platform)) {
             start(positionMs(), autoplay = current.wantsToPlay, isContinuing = true)
         } else {
@@ -515,11 +653,14 @@ class PlayerController internal constructor(
         }
     }
 
+    /** 声音实际来自哪家。网易云的歌换成了哔哩哔哩的声音时，音质也归那边管 */
+    private val soundPlatform: Platform? get() = current.stream?.replacement?.takeIf { it == Platform.BILIBILI } ?: current.song?.platform
+
     /** [platform] 的音质在别处改了，正在放它的歌就原地换过去 */
     fun qualityChanged(platform: Platform) {
         if (director != null) return
         dropEnqueued()
-        if (current.song?.platform == platform && loadedToken != NO_TOKEN) start(positionMs(), autoplay = current.wantsToPlay, isContinuing = true)
+        if (soundPlatform == platform && loadedToken != NO_TOKEN) start(positionMs(), autoplay = current.wantsToPlay, isContinuing = true)
         else schedulePrefetch()
     }
 
@@ -533,8 +674,9 @@ class PlayerController internal constructor(
         update { it.copy(sleepAtMs = now() + waitMs, sleepTotalMs = waitMs, sleepFinishesSong = finishesSong, sleepAtTrackEnd = false, sleepAtQueueEnd = false) }
         sleepJob = scope.launch {
             delay(waitMs)
-            // 到点时已经停着，没有哪一首可以等
-            if (finishesSong && current.wantsToPlay) return@launch sleepAtTrackEnd()
+            // 到点时已经停着，没有哪一首可以等；电台放不到头，等不来结尾
+            if (finishesSong && current.wantsToPlay && current.song?.isStation != true) return@launch sleepAtTrackEnd()
+            cancelInterruptionResume()
             cancelSleep()
             director?.sleep() ?: pauseHere()
         }
@@ -561,8 +703,14 @@ class PlayerController internal constructor(
         schedulePrefetch()
     }
 
+    /** 说好放到这里就停，现在停下了 */
+    private fun finishSleepAtEnd() {
+        cancelInterruptionResume()
+        update { it.copy(sleepAtTrackEnd = false, sleepAtQueueEnd = false) }
+    }
+
     private val stopsAfterCurrent: Boolean
-        get() = current.let { it.sleepAtTrackEnd || (it.sleepAtQueueEnd && it.queue.index >= it.queue.songs.lastIndex) }
+        get() = current.let { it.sleepAtTrackEnd || (it.sleepAtQueueEnd && songAhead(it.queue) == null) }
 
     // endregion
 
@@ -586,6 +734,7 @@ class PlayerController internal constructor(
     /** 自己的声音停下，从此队列和播放状态都由 [by] 说了算 */
     internal fun takeOver(by: PlaybackDirector) {
         if (director != null) return
+        cancelInterruptionResume()
         val position = positionMs()
         pauseNow()
         leaveCurrent()
@@ -605,6 +754,7 @@ class PlayerController internal constructor(
     /** 听众离开后回到自己原来的队列；房主接着用房间里的，停在刚才的位置 */
     internal fun giveBack(restoresQueue: Boolean) {
         val before = own ?: return
+        cancelInterruptionResume()
         val position = if (restoresQueue) before.positionMs else positionMs()
         flushListening()
         recordedKey = null
@@ -690,6 +840,8 @@ class PlayerController internal constructor(
 
     /** 进出房间：接好的下一首作废，由房间决定放什么；离开后照旧自己接 */
     internal fun onRoomChanged() {
+        // 队列成了大家的就不再跳过谁，旁边是哪一首也跟着变
+        update { it.copy(filterChanges = it.filterChanges + 1) }
         if (activeRoom != null) dropEnqueued() else schedulePrefetch()
         if (activeRoom == null && current.awaitsRoomStream) pauseNow()
     }
@@ -719,10 +871,23 @@ class PlayerController internal constructor(
             update { it.copy(status = PlaybackStatus.PAUSED, durationMs = queue.current?.durationMs ?: 0) }
             return
         }
-        if (enqueued?.song?.key != queue.upcoming?.key) {
-            dropEnqueued()
-            schedulePrefetch()
-        }
+        aimAgain()
+    }
+
+    /** 要跳过的歌变了 */
+    internal fun onFilterChanged() {
+        update { it.copy(filterChanges = it.filterChanges + 1) }
+        aimAgain()
+    }
+
+    /** 下一首可能换了，接好的对不上就重新接 */
+    private fun aimAgain() {
+        // 挪动以后正在放的成了最后一首，下一首没变也不能再接着放
+        if (stopsAfterCurrent) return dropEnqueued()
+        val aimedKey = enqueued?.song?.key ?: preparingKey?.takeIf { prefetchJob?.isActive == true }
+        if (aimedKey == upcoming?.key) return
+        dropEnqueued()
+        schedulePrefetch()
     }
 
     private fun moveTo(queue: PlayQueue, autoplay: Boolean) {
@@ -782,14 +947,20 @@ class PlayerController internal constructor(
     private fun skipRefused(song: Song) {
         refused += song.key
         val queue = current.queue
-        val isWholeQueue = queue.songs.all { it.key in refused }
-        val next = if (isWholeQueue || !current.wantsToPlay) null else if (queue.repeat == RepeatMode.ONE) queue.skipForward() else queue.advance()
+        val isSkipped = skipsIn(queue)
+        val isWholeQueue = queue.songs.indices.all { queue.songs[it].key in refused || isSkipped(it) }
+        val sleeps = stopsAfterCurrent
+        val stays = isWholeQueue || sleeps || !current.wantsToPlay
+        val next = if (stays) null else if (queue.repeat == RepeatMode.ONE) queue.skipForward(isSkipped) else queue.advance(isSkipped)
         if (next != null) {
             leaveCurrent()
             update { it.copy(queue = next) }
             persistQueue()
-            return start(0, autoplay = true)
+            start(0, autoplay = true)
+            return notePassed(next.passedSince(queue))
         }
+        if (!stays || isWholeQueue || (sleeps && current.sleepAtQueueEnd)) noteEnd()
+        if (sleeps) finishSleepAtEnd()
         finishSession()
         engine?.stop()
         update { it.copy(status = PlaybackStatus.PAUSED) }
@@ -807,6 +978,7 @@ class PlayerController internal constructor(
         reconnectJob?.cancel()
         enqueued = null
         loadedToken = NO_TOKEN
+        isHeld = !autoplay
         resumeMs = positionMs
         lastPositionMs = positionMs
         persistPosition()
@@ -865,6 +1037,8 @@ class PlayerController internal constructor(
     private fun leaveCurrent() {
         if (loadedToken != NO_TOKEN) rememberLongPosition()
         isPositionChosen = false
+        // 这首重试过，和下一首没有关系
+        retriedToken = NO_TOKEN
         finishSession()
     }
 
@@ -874,6 +1048,7 @@ class PlayerController internal constructor(
         chosen = chosenNext
         chosenNext = null
         loadedToken = item.token
+        isHeld = status != PlaybackStatus.PLAYING
         resumeMs = 0
         lastPositionMs = 0
         consecutiveFailures = 0
@@ -900,6 +1075,7 @@ class PlayerController internal constructor(
     /** 自然放完：最后一次进度可能停在结尾前面一点，也算听到头了 */
     private fun finishCurrent() {
         isPositionChosen = false
+        retriedToken = NO_TOKEN
         lastPositionMs = maxOf(lastPositionMs, current.durationMs)
         rememberLongPosition()
         finishSession(completed = true)
@@ -938,9 +1114,10 @@ class PlayerController internal constructor(
         val state = current
         // 要问模组的歌轮到它时才问，提前接好就等于没问
         if (activeRoom != null || stopsAfterCurrent || loadedToken == NO_TOKEN || enqueued != null || asksFirst) return
-        val song = state.queue.upcoming ?: return
+        val song = upcoming ?: return
         // 电台放不到头，等着也没有下一首；它自己也要到点再连
         if (state.song?.isStation == true || song.isStation) return
+        preparingKey = song.key
         prefetchJob = scope.launch {
             delay(PREFETCH_DELAY_MS)
             // 要从中间接着放的长音频不能提前接在后面，轮到它时再加载
@@ -954,7 +1131,9 @@ class PlayerController internal constructor(
                 // 轮到它时会正式再试一次，这里失败不用提示
                 return@launch
             }
-            if (current.queue.upcoming?.key != song.key || loadedToken == NO_TOKEN || asksFirst) return@launch
+            if (upcoming?.key != song.key || loadedToken == NO_TOKEN || asksFirst) return@launch
+            // 只有试听的要等轮到它时再问模组，提前接好就问不到了
+            if (stream.isPreview && gate?.asksWhenLimited == true) return@launch
             val item = EngineItem(nextToken++, song, stream)
             chosenNext = wanted
             enqueued = item
@@ -968,9 +1147,11 @@ class PlayerController internal constructor(
 
     override fun onPlaybackChanged(token: Long, playing: Boolean, buffering: Boolean) {
         if (token != loadedToken) return
+        sounding.value = playing
         val status = when {
             playing -> PlaybackStatus.PLAYING
-            buffering -> PlaybackStatus.BUFFERING
+            // 停着的时候不会缓冲，这是按下暂停、声音还没淡完时来的
+            buffering && !isHeld -> PlaybackStatus.BUFFERING
             else -> PlaybackStatus.PAUSED
         }
         if (current.status != status) update { it.copy(status = status) }
@@ -989,8 +1170,8 @@ class PlayerController internal constructor(
             it.positionMs = positionMs
             if (durationMs > 0) it.durationMs = durationMs
         }
-        // 跳过片尾等于放完了，当前歌曲已经换掉，后面的不能再记到它头上
-        if (skipSegment(positionMs, durationMs)) return
+        // 跳过片尾等于放完了，当前歌曲已经换掉，后面的不能再记到它头上。停着拖进片尾先不跳，接着放时再说
+        if (!isHeld && skipSegment(positionMs, durationMs)) return
         if (durationMs > 0 && durationMs != current.durationMs) update { it.copy(durationMs = durationMs) }
         // 真正放出几秒才算恢复；刚报开始就清零的话，每首都一放就断时会把整个队列跳完
         if (playedMs > RETRY_RESET_MS) {
@@ -1046,16 +1227,25 @@ class PlayerController internal constructor(
         activeRoom?.let { return finishInRoom(it) }
         val finishedStream = current.stream
         finishCurrent()
-        val sleeps = stopsAfterCurrent
-        if (sleeps) update { it.copy(sleepAtTrackEnd = false, sleepAtQueueEnd = false) }
-        val queue = current.queue.advance()
-        if (sleeps && queue != null) {
+        val stays = stopsAfterCurrent || isHeld
+        val endsHere = current.sleepAtTrackEnd
+        if (stopsAfterCurrent) finishSleepAtEnd()
+        val before = current.queue
+        val queue = before.advance(skipsIn(before))
+        val repeats = queue?.repeat == RepeatMode.ONE
+        // 说好放完这首就停，后面又没有别的能放，跳过的那些就还没有轮到
+        val isLastWanted = endsHere && (queue == null || queue.current?.key == before.current?.key)
+        if (queue == null && !isLastWanted) noteEnd()
+        if (stays && queue != null && !repeats) {
             update { it.copy(queue = queue) }
             persistQueue()
-            return start(0, autoplay = false)
+            start(0, autoplay = false)
+            if (!isLastWanted) notePassed(queue.passedSince(before))
+            return
         }
-        if (queue == null) {
-            // 放完最后一首停在开头，再点播放就从头开始
+        if (queue == null || stays) {
+            // 停在开头，再点播放就从头开始
+            isHeld = true
             engine?.pause()
             engine?.seek(0)
             lastPositionMs = 0
@@ -1064,7 +1254,7 @@ class PlayerController internal constructor(
             persistPosition()
             return
         }
-        if (queue.repeat == RepeatMode.ONE) {
+        if (repeats) {
             beginSession()
             lastPositionMs = 0
             queue.current?.let { song -> finishedStream?.let { openSession(song, it, 0) } }
@@ -1074,6 +1264,7 @@ class PlayerController internal constructor(
             return
         }
         moveTo(queue, autoplay = true)
+        notePassed(queue.passedSince(before))
     }
 
     /** 停在结尾，等房间告诉大家放哪首。听众到点要睡觉时只停自己这台 */
@@ -1081,6 +1272,12 @@ class PlayerController internal constructor(
         finishCurrent()
         val state = current
         val sleeps = stopsAfterCurrent
+        // 房主按了暂停，声音还没淡完就放到了头，大家也停着
+        val paused = isHeld
+        if (sleeps) {
+            cancelInterruptionResume()
+            isHeld = true
+        }
         engine?.pause()
         update { it.copy(status = PlaybackStatus.PAUSED, sleepAtTrackEnd = it.sleepAtTrackEnd && !sleeps, sleepAtQueueEnd = it.sleepAtQueueEnd && !sleeps) }
         if (sleeps && !room.isController) return room.onSafetyPause()
@@ -1091,16 +1288,20 @@ class PlayerController internal constructor(
             queue.repeat == RepeatMode.ALL -> 0
             else -> null
         }
-        room.onFinished(next ?: queue.index, continues = next != null && !sleeps, positionMs = lastPositionMs)
+        room.onFinished(next ?: queue.index, continues = next != null && !sleeps && !paused, positionMs = lastPositionMs)
     }
 
     override fun onAdvanced(token: Long) {
         val item = enqueued?.takeIf { it.token == token } ?: return
-        val queue = current.queue.advance() ?: return
+        val before = current.queue
+        // 已经响起来的是接好的那一首。名单正好在这时到期的话，重新算的下一首可能是别的
+        val queue = before.jumpTo(before.songs.indexOfFirst { it.key == item.song.key }) ?: return
         finishCurrent()
         update { it.copy(queue = queue) }
         persistQueue()
-        adopt(item, PlaybackStatus.PLAYING)
+        // 按了暂停、声音还没淡完就接上了下一首，停着的样子不变
+        adopt(item, if (isHeld) PlaybackStatus.PAUSED else PlaybackStatus.PLAYING)
+        notePassed(queue.passedSince(before))
     }
 
     internal fun loadSegments() {
@@ -1149,8 +1350,17 @@ class PlayerController internal constructor(
         }
     }
 
-    override fun onInterrupted() {
-        if (current.wantsToPlay || director != null) pauseHere()
+    override fun onInterrupted() = beginInterruption(current.wantsToPlay || director != null)
+
+    fun onOutputDisconnected() {
+        disturbances++
+        cancelInterruptionResume()
+        interruptPlayback()
+    }
+
+    private fun interruptPlayback(wasPlaying: Boolean = false) {
+        if (waitsForNetwork) stopWaitingForNetwork()
+        if (wasPlaying || current.wantsToPlay || director != null) pauseHere()
     }
 
     private fun handleFailure(song: Song, kind: ErrorKind, hadStream: Boolean) {
@@ -1193,20 +1403,35 @@ class PlayerController internal constructor(
     }
 
     private fun moveOnAfterFailure(song: Song, kind: ErrorKind) {
-        val next = current.queue.takeIf { it.songs.size > 1 && it.repeat != RepeatMode.ONE }?.advance()
+        if (stopsAfterCurrent) {
+            if (current.sleepAtQueueEnd) noteEnd()
+            finishSleepAtEnd()
+            return stopAfterFailure(kind, networkDown = false)
+        }
+        val queue = current.queue
+        // 别的歌都要跳过时，绕一圈又是放不了的这一首
+        val next = queue.takeIf { it.repeat != RepeatMode.ONE }?.advance(skipsIn(queue))?.takeIf { it.current?.key != song.key }
         // 听众放不了时留在这一首，换歌是房间的事
         val mayMoveOn = activeRoom?.isController != false
-        if (!current.wantsToPlay || !mayMoveOn || next == null || consecutiveFailures >= MAX_CONSECUTIVE_FAILURES) return stopAfterFailure(kind, networkDown = false)
+        if (!current.wantsToPlay || !mayMoveOn || next == null || consecutiveFailures >= MAX_CONSECUTIVE_FAILURES) {
+            if (current.wantsToPlay && next == null && queue.repeat != RepeatMode.ONE) noteEnd()
+            return stopAfterFailure(kind, networkDown = false)
+        }
         leaveCurrent()
         update { it.copy(queue = next, skippedSong = song, skippedReason = kind) }
         persistQueue()
         start(0, autoplay = true)
+        notePassed(next.passedSince(queue))
         tell(LocalAction.NEXT)
     }
 
     private fun stopAfterFailure(kind: ErrorKind, networkDown: Boolean) {
         val autoplay = current.wantsToPlay
         finishSession()
+        // 重试以后又放了一段，或者拖过进度，恢复时要从最后那里接着放
+        if (loadedToken != NO_TOKEN) resumeMs = lastPositionMs
+        // 之后再放是新的一次，该有自己的一次重试
+        retriedToken = NO_TOKEN
         loadedToken = NO_TOKEN
         if (!waitsForNetwork) networkLostAtMs = now()
         waitsForNetwork = autoplay && networkDown
@@ -1225,16 +1450,49 @@ class PlayerController internal constructor(
 
     suspend fun restoreSession() {
         if (current.song != null) return
-        val payload = ignoringFailure { journal.load(KEY_QUEUE) } ?: return
-        val saved = runCatching { LenientJson.decodeFromString(PlayQueue.serializer(), payload) }.getOrNull() ?: return
+        hasUnreadSession = true
+        val (payload, oldPosition, place) = readSession() ?: return
+        val stored = withContext(coder) { runCatching { LenientJson.decodeFromString(PlayQueue.serializer(), payload) }.getOrNull() } ?: return
+        val spot = place?.let(::PlaySpot)
+        val (saved, savedMs) = if (spot != null) stored.at(spot) else stored to (oldPosition?.toLongOrNull() ?: 0L)
         val queue = if (options.keepsMode) saved else saved.stopHeartbeat().let { if (it.shuffled) it.unshuffle() else it }.copy(repeat = RepeatMode.OFF)
-        val song = queue.current ?: return
-        val position = if (options.keepsPosition) ignoringFailure { journal.load(KEY_POSITION) }?.toLongOrNull() ?: 0L else 0L
+        val song = queue.current
+        if (song == null) {
+            // 有歌却不知道放到哪一首的，不算空的
+            hasUnreadSession = queue.songs.isNotEmpty()
+            return
+        }
+        val position = if (options.keepsPosition && !song.isStation) savedMs.coerceAtLeast(0) else 0L
+        hasUnreadSession = false
         // 读取期间用户可能已经点了别的歌
         if (current.song != null) return
-        resumeMs = position.coerceIn(0, song.durationMs.coerceAtLeast(0))
+        if (!isUnsaved && spot != null) savedQueue = stored
+        // 粘贴链接来的歌不知道有多长，不能当成 0 秒
+        resumeMs = if (song.durationMs > 0) position.coerceAtMost(song.durationMs) else position
         lastPositionMs = resumeMs
         update { it.copy(queue = queue, status = PlaybackStatus.PAUSED, durationMs = song.durationMs) }
+    }
+
+    /** 有一条读不出来就先不接着放：缺了它去接会放错歌，之后还会把存着的盖掉。多半只是一时读不了，隔一会儿再试一次 */
+    private suspend fun readSession(): Triple<String, String?, String?>? {
+        repeat(SESSION_READS) { round ->
+            if (round > 0) delay(SESSION_RETRY_MS)
+            try {
+                val queue = journal.load(KEY_QUEUE)
+                if (queue == null) {
+                    hasUnreadSession = false
+                    return null
+                }
+                // 以前的版本把进度单独存着，新版本存的时候会删掉它。它还在，说明最后是旧版本存的，另一条已经过时，读不读得出来都不要紧
+                val oldPosition = journal.load(KEY_POSITION)
+                return Triple(queue, oldPosition, if (oldPosition == null) journal.load(KEY_SPOT) else null)
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Throwable) {
+                // 不用另外处理：再读一次，还读不出来就从空队列开始。只要没放别的歌，存着的就一直留着，下次打开再读
+            }
+        }
+        return null
     }
 
     /** 队列里的歌换个样子显示。不影响播放，也不用重新存 */
@@ -1245,26 +1503,55 @@ class PlayerController internal constructor(
     }
 
     /** 进入后台前调用，保证被系统结束后还能接着放 */
-    fun persistNow() {
+    suspend fun persistNow() {
         persistPosition()
+        if (isUnsaved) persistQueue(waitMs = 0)
+        // 存到一半又暂停或换歌，会换成新的一次保存，要等到最后那次
+        do {
+            val jobs = saveJob to spotJob
+            jobs.first?.join()
+            jobs.second?.join()
+        } while (jobs != saveJob to spotJob)
     }
 
-    private fun persistQueue() {
+    private fun persistQueue(waitMs: Long = SAVE_DEBOUNCE_MS) {
+        isUnsaved = true
         saveJob?.cancel()
         saveJob = scope.launch {
-            delay(SAVE_DEBOUNCE_MS)
+            delay(waitMs)
             // 在局域网房间里时，存的仍是自己的队列
-            val payload = LenientJson.encodeToString(PlayQueue.serializer(), (own?.queue ?: current.queue).relabeled(plain))
-            ignoringFailure { journal.save(KEY_QUEUE, payload) }
+            val queue = own?.queue ?: current.queue
+            ignoringFailure {
+                // 多数时候只是换了一首，不用把整个队列再写一遍
+                if (savedQueue?.differsOnlyInSpot(queue) == true) {
+                    journal.save(KEY_SPOT, spotIn(queue))
+                } else {
+                    val payload = withContext(coder) { LenientJson.encodeToString(PlayQueue.serializer(), queue.relabeled(plain)) }
+                    savedQueue = null
+                    journal.saveTogether(mapOf(KEY_QUEUE to payload, KEY_SPOT to spotIn(queue), KEY_POSITION to null))
+                    savedQueue = queue
+                }
+                isUnsaved = false
+            }
         }
     }
 
+    /** 放到第几首、第几毫秒、是哪一首。三样写在一条里，写到一半被系统结束时，才不会拿这一首的进度去放另一首 */
+    private fun spotIn(queue: PlayQueue): String? = queue.current?.let { PlaySpot(queue.index, own?.positionMs ?: ownPositionMs, it.key).toString() }
+
+    private val ownPositionMs: Long get() = if (loadedToken == NO_TOKEN) resumeMs else lastPositionMs
+
     private fun persistPosition() {
-        if (director != null) return
-        val position = if (loadedToken == NO_TOKEN) resumeMs else lastPositionMs
-        savedPositionMs = position
-        scope.launch { ignoringFailure { journal.save(KEY_POSITION, position.toString()) } }
+        // 上次的列表没读出来时手上没有歌，这时存下去会把上次放到哪里抹掉
+        if (director != null || current.song == null) return
+        savedPositionMs = ownPositionMs
         if (loadedToken != NO_TOKEN) rememberLongPosition()
+        val queue = current.queue
+        // 上次的队列还没读出来时也会走到这里，不能拿空的盖掉它
+        val spot = spotIn(queue) ?: return
+        // 队列还没存进去时单独记位置，会和库里旧的那份对不上
+        if (savedQueue?.differsOnlyInSpot(queue) != true) return persistQueue()
+        spotJob = scope.launch { ignoringFailure { journal.save(KEY_SPOT, spot) } }
     }
 
     private fun rememberLongPosition() {
@@ -1295,6 +1582,7 @@ class PlayerController internal constructor(
     private companion object {
         const val NO_TOKEN = 0L
         const val KEY_QUEUE = "playback_queue"
+        const val KEY_SPOT = "playback_spot"
         const val KEY_POSITION = "playback_position"
         const val RESTART_THRESHOLD_MS = 3_000L
         const val PREFETCH_DELAY_MS = 4_000L
@@ -1304,9 +1592,12 @@ class PlayerController internal constructor(
         const val LISTENING_CHUNK_MS = 30_000f
         const val SAVE_POSITION_EVERY_MS = 10_000L
         const val SAVE_DEBOUNCE_MS = 400L
+        const val SESSION_READS = 2
+        const val SESSION_RETRY_MS = 500L
         const val REFRESH_WINDOW_MS = 40_000L
         const val STREAM_FRESH_MS = 10 * 60_000L
         const val MAX_CONSECUTIVE_FAILURES = 5
+        const val OPENING_TRIES = 16
         const val AUTO_RESUME_MS = 5 * 60_000L
         const val RECONNECT_EVERY_MS = 15_000L
         const val SEGMENT_TAIL_MS = 1_000L

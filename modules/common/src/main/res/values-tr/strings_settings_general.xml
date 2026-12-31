@@ -26,6 +26,8 @@
     <string name="settings_prefer_high_refresh_rate_desc">En yüksek yenileme hızını ister. Sistem yine de sınırlayabilir.</string>
     <string name="settings_hide_tablet_navigation_bar">Yatayda sistem gezinme çubuğunu gizle</string>
     <string name="settings_hide_tablet_navigation_bar_desc">Yalnızca tabletler. Araç ekranlarında kapalı bırakın.</string>
+    <string name="settings_mini_player_auto_hide_on_scroll">Kaydırırken mini oynatıcıyı gizle</string>
+    <string name="settings_mini_player_auto_hide_on_scroll_desc">Aşağı kaydırırken alt oynatma kartını gizler, yukarı kaydırınca veya sayfa değiştirince yeniden gösterir</string>
     <string name="settings_playback_idle_shutdown_dialog_title">Duraklatıldıktan sonra çıkış süresi</string>
     <string name="settings_playback_idle_shutdown_off">Asla</string>
     <string name="settings_playback_background_recovery">Arka planda çalmayı sürdür</string>
@@ -103,7 +105,9 @@
     <string name="settings_heartbeat_section_title">Kalp Atışı modu</string>
     <string name="settings_heartbeat_section_desc">Beğendiğiniz şarkılara göre NetEase önerileri. NetEase oturumu gerekir.</string>
     <string name="settings_heartbeat_dislike_title">Beğenilmeyenler listesi</string>
-    <string name="settings_heartbeat_dislike_desc">Kalp Atışı\'nın atladığı şarkı ve sanatçılar</string>
+    <string name="settings_heartbeat_dislike_desc">Duymak istemediğiniz şarkı ve sanatçılar</string>
+    <string name="settings_dislike_in_playback">Beğenilmeyen şarkıları atla</string>
+    <string name="settings_dislike_in_playback_desc">Özel Radyo ve çalma listeleri için. Dokunduğunuz şarkılar yine çalar.</string>
     <string name="settings_playback_volume_normalization">Ses seviyesi dengeleme</string>
     <string name="settings_playback_volume_normalization_desc">Tüm şarkıları benzer seste çalar. USB özel çıkışta kapalıdır.</string>
     <string name="settings_playback_loudness_max_boost">En fazla yükseltme</string>

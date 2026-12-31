@@ -26,6 +26,8 @@
     <string name="settings_prefer_high_refresh_rate_desc">Запрашивать максимальную. Система может ограничить.</string>
     <string name="settings_hide_tablet_navigation_bar">Скрывать панель навигации в альбомном режиме</string>
     <string name="settings_hide_tablet_navigation_bar_desc">Только для планшетов. Не включайте на дисплеях авто.</string>
+    <string name="settings_mini_player_auto_hide_on_scroll">Скрывать мини-плеер при прокрутке</string>
+    <string name="settings_mini_player_auto_hide_on_scroll_desc">Скрывает нижнюю карточку воспроизведения при прокрутке вниз и снова показывает при прокрутке вверх или смене страницы</string>
     <string name="settings_playback_idle_shutdown_dialog_title">Закрыть после паузы длиной</string>
     <string name="settings_playback_idle_shutdown_off">Никогда</string>
     <string name="settings_playback_background_recovery">Возобновление в фоне</string>
@@ -103,7 +105,9 @@
     <string name="settings_heartbeat_section_title">Режим «Сердцебиение»</string>
     <string name="settings_heartbeat_section_desc">Рекомендации NetEase по понравившимся трекам. Нужен вход в NetEase.</string>
     <string name="settings_heartbeat_dislike_title">Список «Не нравится»</string>
-    <string name="settings_heartbeat_dislike_desc">Треки и исполнители, которых пропускает «Сердцебиение»</string>
+    <string name="settings_heartbeat_dislike_desc">Треки и исполнители, которых вы не хотите слышать</string>
+    <string name="settings_dislike_in_playback">Пропускать нелюбимые треки</string>
+    <string name="settings_dislike_in_playback_desc">Для «Личного радио» и плейлистов. Выбранные вами треки играют всегда.</string>
     <string name="settings_playback_volume_normalization">Нормализация громкости</string>
     <string name="settings_playback_volume_normalization_desc">Все треки примерно одной громкости. Не действует при эксклюзивном USB.</string>
     <string name="settings_playback_loudness_max_boost">Макс. усиление</string>

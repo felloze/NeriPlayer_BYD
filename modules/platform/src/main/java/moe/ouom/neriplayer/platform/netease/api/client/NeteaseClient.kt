@@ -28,6 +28,8 @@ import moe.ouom.neriplayer.platform.netease.api.crypto.NeteaseCrypto
 import moe.ouom.neriplayer.data.model.comments.NeteaseCommentThread
 import moe.ouom.neriplayer.data.model.netease.crypto.CryptoMode
 import moe.ouom.neriplayer.data.model.encyclopedia.EncyclopediaArtistInfo
+import moe.ouom.neriplayer.platform.netease.api.request.NETEASE_AUDIO_MATCH_URL
+import moe.ouom.neriplayer.platform.netease.api.request.neteaseAudioMatchParams
 import moe.ouom.neriplayer.platform.netease.api.request.buildNeteasePlaylistAddTracksParams
 import moe.ouom.neriplayer.platform.netease.api.request.buildNeteaseCloudParams
 import moe.ouom.neriplayer.platform.netease.api.request.buildNeteaseFollowedArtistsParams
@@ -108,6 +110,7 @@ class NeteaseClient internal constructor(
 
     private companion object {
         const val MAX_RESPONSE_BYTES = 4L * 1024L * 1024L
+        const val HTTP_TOO_MANY_REQUESTS = 429
         const val PLAYLIST_TOKEN_TIMEOUT_MS = 40_000L
     }
 
@@ -248,14 +251,17 @@ class NeteaseClient internal constructor(
                 ensureWeapiSessionIfNeeded(session, mode, usePersistedCookies)
             }
         }
-        val request = buildRequest(
-            url = url,
-            params = params,
-            mode = mode,
-            method = method,
-            usePersistedCookies = usePersistedCookies,
-            session = session
-        )
+        // 预热结束会回到调用线程，加密和表单构造也要避开主线程
+        val request = withContext(Dispatchers.Default) {
+            buildRequest(
+                url = url,
+                params = params,
+                mode = mode,
+                method = method,
+                usePersistedCookies = usePersistedCookies,
+                session = session
+            )
+        }
         return try {
             executeRequestCancellable(if (once) session.onceClient else session.okHttpClient, request)
         } catch (error: IOException) {
@@ -373,6 +379,7 @@ class NeteaseClient internal constructor(
             }
             else -> responseBody.byteStream().use { it.readBytesLimited(MAX_RESPONSE_BYTES) }
         }
+        if (response.code == HTTP_TOO_MANY_REQUESTS) throw NeteaseThrottledException(response.code, serverMessage = null)
         if (!response.isSuccessful) {
             val message = String(bytes, StandardCharsets.UTF_8)
             throw IOException("HTTP ${response.code}: $message")
@@ -514,6 +521,27 @@ class NeteaseClient internal constructor(
     }
 
     /**
+     * 听歌识曲。[fingerprint] 是 Base64 编码的声音指纹，[seconds] 只能取接口认得的几档时长。
+     *
+     * 接口不要求登录，这里也不带 Cookie：周围在放什么歌不该和账号连在一起。
+     */
+    @Throws(IOException::class)
+    suspend fun matchAudioCancellable(fingerprint: String, seconds: Int): String {
+        val session = sessionStore.currentSession()
+        val request = buildRequest(
+            url = NETEASE_AUDIO_MATCH_URL,
+            params = neteaseAudioMatchParams(fingerprint, seconds),
+            mode = CryptoMode.API,
+            method = "POST",
+            usePersistedCookies = false,
+            session = session
+        )
+        val raw = executeRequestCancellable(ownCookieClient(session, once = false), request)
+        neteaseApiFailureOrNull(JSONObject(raw))?.let { throw it }
+        return raw
+    }
+
+    /**
      * 获取下载链接
      * 如果已登录但拿不到 URL, 先预热拿 __csrf 再重试一次
      * @param songId 歌曲 ID
@@ -579,17 +607,14 @@ class NeteaseClient internal constructor(
     suspend fun getSongDetailCancellable(ids: List<Long>): String {
         require(ids.isNotEmpty()) { "ids must not be empty" }
         val url = "https://music.163.com/weapi/v3/song/detail"
-        val idsParam = ids.joinToString(",")
-        val detailParam = ids.joinToString(
-            separator = ",",
-            prefix = "[",
-            postfix = "]"
-        ) { id -> """{"id":$id}""" }
-        val params = mapOf(
-            "c" to detailParam,
-            "ids" to "[$idsParam]"
-        )
-        return requestCancellable(url, params, CryptoMode.WEAPI, "POST", usePersistedCookies = true)
+        // 拼接大批量参数期间可能切换账号，请求仍归发起时的会话
+        val session = sessionStore.currentSession()
+        val params = withContext(Dispatchers.Default) {
+            val idsParam = ids.joinToString(",")
+            val detailParam = ids.joinToString(",", "[", "]") { id -> """{"id":$id}""" }
+            mapOf("c" to detailParam, "ids" to "[$idsParam]")
+        }
+        return requestCancellable(url, params, session = session)
     }
 
     @Throws(IOException::class)

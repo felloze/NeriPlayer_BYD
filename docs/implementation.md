@@ -9,10 +9,10 @@
 
 | 项目 | 版本 |
 | :--- | :--- |
-| `compileSdk` / `targetSdk` / `minSdk` | `37` / `36` / `28` |
+| `compileSdk` / `targetSdk` / `minSdk` | `37.1` / `36` / `28` |
 | Java / Kotlin JVM | 17 |
-| Kotlin / KSP | `2.4.10` / `2.3.10` |
-| AGP / Gradle | `9.4.1` / `9.6.1` |
+| Kotlin / KSP | `2.5.0` / `2.3.16` |
+| AGP / Gradle | `9.5.3` / `9.9.4` |
 | NDK | `27.0.12077973` |
 | CMake | `3.22.1`，由 Android 构建脚本指定 |
 
@@ -102,11 +102,9 @@
 
 ### 质量门禁
 
-`./gradlew verifyModularization` 依次检查：
+`./gradlew verifyModularization` 汇总模块结构、预算、可维护性评分、JVM 测试、合并 CRAP、域依赖、lint 和构建逻辑测试。
 
-- 结构与 JVM 测试。
-- 合并 CRAP 覆盖率。
-- 计算域依赖与 lint。
+PR 还会比较门禁和测试有没有变弱，有可比的单元测试时再交叉运行新旧版本。各项的触发条件、算例和报告见[质量门禁与 NeriGuard](./research/test-integrity.md#2-总体结构)。
 
 `:native` 参与登记、结构与 lint 检查。纯 Native 模块不生成 JaCoCo 数据。Native host 测试和四 ABI 编译由独立 CI 与模块任务验证，入口见 [:native README](../modules/native/README.md)。
 
@@ -176,6 +174,14 @@ python3 -B tools_pub/quality/module_boundaries.py
 - `Now Playing` 是覆盖在主导航之上的全屏播放层，不是普通路由。
 - 底部常驻 `Mini Player`，支持横向滑动切歌。
 - 封面保持方形。
+- 左右拖动封面切歌，两种样式和模组共用 `CoverDeck`，换到哪一首由 `CoverSongSwitch` 决定。「封面」样式按按钮切歌时仍在原地渐变，「经典唱片」一律滑过去。封面以外左滑进入歌词页。
+- 切歌的立体感由三处组成：`TurntableMotion` 和 `VinylMotion` 是位移、缩放和转角的表；`CoverDepth` 画封面的侧面、明暗、反光和画面里的视差；`CoverGrip` 管按住时的倾斜和拖动时的后退。它们只在图层里和绘制时读数，拖动时不重组，停着时什么也不画。模组设了 `coverMotion` 时这三处都不参与。
+- 模组接管封面拖动或自定义换歌过渡时听模组的；模组接管了封面上的左滑或右滑时，应用不再拖动封面。一起听的房间不允许换歌时，封面不能拖动。
+- 封面和播放页的左右滑动都用 `detectSidewaysDrag`：先比较横竖两个方向，竖着走得更多时整段手势不碰，留给下拉关闭和滚动。松手前停住了就不算甩。
+- `CoverDeck` 认的是队列里的位置（`CoverQueue`），不只是歌本身，同一首歌连着排两次也各算一张。换的是哪一首以队列为准，拖动期间歌从别处换了，这次拖动就作废。
+- 前后两张封面由 `NowPlayingCoverShelf` 备好，换到中间时直接接着用。内存小的手机停着时只备 512 像素的一份，手指放上来才换成清楚的。唱片的标签只占 64%，按标签的大小解码。
+- 「经典唱片」样式（`nowplaying_style` 为 `vinyl`）的代码在 `ui/screen/nowplaying/vinyl`。封面面板、歌词转场和打开播放页的转场仍是同一套，封面画在唱片中间的圆标签上，飞出去时一路转正。
+- 唱片每秒转 18 度。暂停、拖动、转场、系统关闭动画或省电时停下，封面大图盖住整页时也停，唱片的底和声槽不随标签重画。
 - 打开播放页会结束底层输入焦点和文字选择菜单。
 - 歌曲和歌词编辑面板按可用高度排布输入与操作区，键盘或大字体占用空间时可滚动访问全部操作。
 
@@ -332,6 +338,10 @@ python3 -B tools_pub/quality/module_boundaries.py
 - 模型清单、模型和推理运行库从 GitHub Release 下载或从文件导入。运行库的 SHA-256 写在应用内，校验通过后才加载。
 - 用户开启 GitHub 代理后，两个功能的下载都由 `ReleaseRoutes` 先走代理，不通再直接连，换线路时接着已有的部分下载。经代理取到的清单要与应用内的 SHA-256 一致，其余文件再按清单校验；发布新模型时，`KARAOKE_MANIFEST_SHA256` 和 `LYRIC_ALIGN_MANIFEST_SHA256` 要和地址一起更新。
 - 卡拉 OK 与逐词歌词共用运行库。ARM64 设备的 CPU 特性缺少 `atomics`、无法读取或只报告 `sme2` 而没有 `sme` 时，两者都从 `vocal-separation-v4` 选择 `arm64-v8a-baseline` 包；每个核心都有 `atomics` 和 `sme` 且没有 `sme2` 时，优先选 `arm64-v8a-sme` 加速包，已装好的原版照样可用，随下一次模型下载或导入换成加速包。加速包下载失败或校验不过时，接着用已装的原版，没有就改装原版；加速包的文件后来被改过时，载入前会删掉它并换用原版。文件没问题却载入失败时，这台设备以后不再选这份加速包，重启应用后用原版，没装原版就重新下载。各版本单独存放，沿用原来的模型。
+- 极致模型另有 NPU 和 GPU 两种运行库，都用 ggml 计算，共用一份 16 位权重。GPU 版经由手机自带的 OpenCL 驱动计算，需要 Android 12 和清单里的 `libOpenCL.so` 声明；对后端的修改见[人声分离](./research/vocal-separation.md)第 5.8 节。`KaraokeGpuCatalog` 列出支持的芯片，并固定运行库的大小和校验值。
+- NPU 和 GPU 打开前先记一次未完成，算完第一段才清掉。驱动让应用退出时，下次就改用 CPU；两种处理器各记各的。自动模式从不选 GPU。
+- GPU 运行库在每种驱动上第一次使用时，先算一段内置的声音，和随库附带的标准答案比较；差得太多就不用 GPU，改用 CPU。运行库内部的 OpenCL 错误都由它自己接住，返回失败，不会让应用退出。
+- 天玑 9300、9400、9500 的 NPU 由 `nvs-mtk-1` 运行库调用手机自带的 Neuron Adapter，不带联发科的文件，同样使用 16 位权重。第一次使用时在手机上编译网络，再和 CPU 的结果核对，对不上或太慢就不用；两次准备都没有完成也不再试。支持的芯片和校验值在 `KaraokeDimensityCatalog`，自动模式不选它。
 - 性能档位依据处理器和内存给出建议，播放中按实测速度、温度和省电模式调整。
 
 ### 自动对齐逐字歌词

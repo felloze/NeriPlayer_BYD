@@ -10,6 +10,9 @@ import moe.ouom.neriplayer.kmp.model.Song
 internal interface PlaybackDirector {
     fun positionMs(): Long
 
+    /** 现在能不能拖进度 */
+    val canSeek: Boolean get() = true
+
     fun play(songs: List<Song>, startIndex: Int, shuffled: Boolean)
 
     /** 队列留着，换成放这一首 */
@@ -39,6 +42,9 @@ internal interface PlaybackDirector {
 
     /** 来电结束，接着放 */
     fun recover()
+
+    /** 来电时没有在放的，结束后要不要也 [recover] */
+    val recoversWhenIdle: Boolean get() = false
 
     /** 定时到点 */
     fun sleep()

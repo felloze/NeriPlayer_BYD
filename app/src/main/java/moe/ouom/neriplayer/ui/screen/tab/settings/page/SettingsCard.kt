@@ -71,7 +71,7 @@ internal enum class SettingsCard(val page: SettingsPage, vararg rows: String) {
         "playback_service_idle_shutdown_minutes"
     ),
     PlaybackSegments(Playback, "bili_sponsor_block_enabled", "bili_skip_segment_prompt_enabled"),
-    PlaybackHeartbeat(Playback),
+    PlaybackHeartbeat(Playback, "dislike_list_in_playback_enabled"),
 
     QualityDefault(AudioQuality, "audio_quality", "youtube_audio_quality", "bili_audio_quality"),
     QualityMobileData(
@@ -127,12 +127,19 @@ internal enum class SettingsCard(val page: SettingsPage, vararg rows: String) {
     ThemeMode(Theme, "manual:theme_mode"),
     ThemeColor(Theme, "dynamic_color", "manual:theme_seed_color"),
     ThemeBackground(Theme, "background_image_uri", "background_image_blur", "background_image_alpha"),
-    ThemeDisplay(Theme, "ui_density_scale", "prefer_high_refresh_rate", "hide_tablet_navigation_bar"),
+    ThemeDisplay(
+        Theme,
+        "ui_density_scale",
+        "prefer_high_refresh_rate",
+        "hide_tablet_navigation_bar",
+        "mini_player_auto_hide_on_scroll"
+    ),
     // BYD fork：首页标题栏开关卡片，位于主题页末尾
     ThemeHomeTitleBar(Theme, "home_title_bar_visible"),
     PaletteStyle(ThemePalette, "manual:theme_palette_style"),
     PaletteSpec(ThemePalette, "manual:theme_color_spec"),
 
+    NowPlayingStyle(NowPlaying, "nowplaying_style"),
     NowPlayingCover(
         NowPlaying,
         "show_cover_source_badge", "nowplaying_song_title_marquee_enabled",
